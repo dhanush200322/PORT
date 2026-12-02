@@ -4,7 +4,7 @@ import { motion, Variants, useSpring, useTransform, useInView } from "framer-mot
 import { useEffect, useRef } from "react";
 
 const STATS = [
-  { value: 10, suffix: "", label: "Projects Delivered" },
+  { value: 13, suffix: "", label: "Projects Delivered" },
   { value: 69, suffix: "", label: "Technologies Mastered" },
   { value: 1, suffix: "+", label: "Years Experience" },
   { value: 10, suffix: "+", label: "Happy Clients" },

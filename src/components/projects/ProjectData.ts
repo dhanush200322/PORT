@@ -4,12 +4,19 @@ export interface ProjectMeta {
   context: string;
 }
 
+export interface ProjectFeatureGroup {
+  status: "Implemented" | "In Development" | "Planned";
+  items: string[];
+}
+
 export interface ProjectCaseStudy {
   overview: string;
   problem: string;
   solution: string;
   architecture: string[];
   techStack: string[];
+  keyFeatures?: ProjectFeatureGroup[];
+  brandPalette?: { name: string; hex: string }[];
 }
 
 export interface Project {
@@ -30,6 +37,76 @@ export interface Project {
 }
 
 export const PROJECTS_DATA: Project[] = [
+  // 🛒 0. NexCart – Global Commerce Marketplace (Featured MERN Platform)
+  {
+    id: "nexcart",
+    title: "NexCart – Global Commerce Marketplace",
+    category: "Full Stack E-Commerce",
+    shortDescription:
+      "NexCart is a MERN-stack global commerce marketplace designed to support customers, sellers, and administrators through a scalable e-commerce architecture. The platform focuses on product discovery, secure authentication, cart management, order workflows, seller operations, and administrative management.",
+    status: "LIVE",
+    isFeatured: true,
+    meta: {
+      year: "2026",
+      role: "Full Stack Developer",
+      context: "MERN Marketplace (v1.3)",
+    },
+    technologies: ["MongoDB", "Express.js", "React.js", "Node.js", "TypeScript", "REST API", "Socket.IO"],
+    githubUrl: null,
+    liveUrl: "https://nexcart-ecommerce-blue.vercel.app/",
+    imageFallback: "/projects/nexcart.webp",
+    videoPreview: "",
+    colSpanClasses: "col-span-1 md:col-span-2 lg:col-span-6",
+    caseStudy: {
+      overview:
+        "NexCart is a global commerce marketplace built around a modular MERN architecture, supporting four distinct roles—Guest, Customer, Seller, and Administrator—with scoped data boundaries, demo checkout flows, and real-time notifications.",
+      problem:
+        "A marketplace requires coordinated product discovery, customer accounts, seller operations, order management, and administrative control without exposing cross-seller data or allowing client-side price/stock tampering.",
+      solution:
+        "NexCart defines a structured marketplace workflow with role-based access control, server-validated catalog and cart operations, immutable purchase-time order snapshots, demo checkout with idempotency, and isolated seller/admin workspaces.",
+      architecture: [
+        "Frontend: React 18 & TypeScript (Vite, React Router, Lucide React, Socket.IO Client) following NexCart v1.3 design tokens.",
+        "Backend: Node.js & Express.js (TypeScript) modular monolith exposing versioned /api/v1/* REST APIs with Zod validation, JWT auth, bcryptjs, and Helmet.",
+        "Database: MongoDB with Mongoose schemas for User, SellerProfile, Category, Product, Cart, Order, Review, Notification, and AuditLog.",
+        "Realtime: Authenticated Socket.IO private rooms with persisted notifications and reconnect sync."
+      ],
+      techStack: ["MongoDB", "Express.js", "React.js", "Node.js", "TypeScript", "REST API", "Socket.IO", "Mongoose", "Zod", "JWT", "Vitest"],
+      keyFeatures: [
+        {
+          status: "Implemented",
+          items: [
+            "MERN + TypeScript backend & frontend foundation with RESTful /api/v1/* endpoints",
+            "Role-based access & boundaries (Guest, Customer, Seller, Admin) with JWT auth",
+            "Catalog browsing, category hierarchy, filtering, wishlist, and product reviews",
+            "Server-revalidated cart, guest-to-user cart merge, and demo checkout with order snapshots",
+            "Seller product/media management and Admin moderation, audit logs, and privacy lifecycle APIs",
+            "Socket.IO real-time notification channels with backend & frontend test suites"
+          ]
+        },
+        {
+          status: "In Development",
+          items: [
+            "End-to-end UI/E2E QA gates, IDOR & rate-limit security hardening (Phase 5)",
+            "Design freeze & owner sign-off on v1.3 review-candidate specification"
+          ]
+        },
+        {
+          status: "Planned",
+          items: [
+            "Live payment gateway integration (deferred to Phase 6 approved launch)",
+            "Production cloud deployment, monitoring, and automated database backups"
+          ]
+        }
+      ],
+      brandPalette: [
+        { name: "Primary", hex: "#263B35" },
+        { name: "Hover", hex: "#1E302B" },
+        { name: "Soft", hex: "#E9EFEC" },
+        { name: "Background", hex: "#F7F8F6" },
+        { name: "Surface", hex: "#FFFFFF" }
+      ]
+    }
+  },
   // 🚗 1. Car Rental Management System (Featured Full Stack App)
   {
     id: "car-rental-management-system",

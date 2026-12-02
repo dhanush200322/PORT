@@ -98,7 +98,16 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
               </button>
 
               {/* Cover Image/Video Placeholder */}
-              <div className="w-full h-48 md:h-72 bg-gradient-to-br from-white/5 to-white/0 border-b border-white/5 relative overflow-hidden flex items-center justify-center">
+              <div
+                className="w-full h-48 md:h-72 bg-gradient-to-br from-white/5 to-white/0 border-b border-white/5 relative overflow-hidden flex items-center justify-center"
+                style={
+                  !project.imageFallback && project.caseStudy.brandPalette?.[0]
+                    ? {
+                        backgroundImage: `linear-gradient(135deg, ${project.caseStudy.brandPalette[0].hex} 0%, ${project.caseStudy.brandPalette[1]?.hex ?? project.caseStudy.brandPalette[0].hex} 60%, #0A0A0A 100%)`,
+                      }
+                    : undefined
+                }
+              >
                  <div className="absolute inset-0 bg-black/40 z-10" />
                  {/* Fallback pattern for when images are missing */}
                  {!project.imageFallback && (
@@ -150,6 +159,37 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
                       <h3 className="text-sm font-medium uppercase tracking-[0.2em] text-gray-custom mb-4">Solution</h3>
                       <p className="text-white/80 leading-relaxed font-light text-base md:text-lg">{project.caseStudy.solution}</p>
                     </section>
+
+                    {project.caseStudy.keyFeatures && project.caseStudy.keyFeatures.length > 0 && (
+                      <section className="space-y-5">
+                        <h3 className="text-sm font-medium uppercase tracking-[0.2em] text-gray-custom">Key Features</h3>
+                        <div className="space-y-4">
+                          {project.caseStudy.keyFeatures.map((group) => {
+                            const badgeClasses =
+                              group.status === "Implemented"
+                                ? "text-emerald-300 bg-emerald-500/10 border-emerald-500/30"
+                                : group.status === "In Development"
+                                ? "text-amber-300 bg-amber-500/10 border-amber-500/30"
+                                : "text-white/70 bg-white/5 border-white/15";
+                            return (
+                              <div key={group.status} className="p-4 rounded-2xl bg-white/[0.02] border border-white/10 space-y-3">
+                                <span className={`inline-block px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full border ${badgeClasses}`}>
+                                  {group.status}
+                                </span>
+                                <ul className="space-y-2">
+                                  {group.items.map((item, idx) => (
+                                    <li key={idx} className="text-sm text-white/75 font-light flex items-start gap-2">
+                                      <span className="text-primary mt-1">•</span>
+                                      <span>{item}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    )}
                   </div>
 
                   {/* Right Column (Tech & Links) */}
@@ -175,6 +215,27 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
                         ))}
                       </div>
                     </section>
+
+                    {project.caseStudy.brandPalette && project.caseStudy.brandPalette.length > 0 && (
+                      <section>
+                        <h3 className="text-sm font-medium uppercase tracking-[0.2em] text-gray-custom mb-4">Design Palette</h3>
+                        <div className="flex flex-wrap gap-2">
+                          {project.caseStudy.brandPalette.map((swatch) => (
+                            <div
+                              key={swatch.hex}
+                              className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-white/5 border border-white/10"
+                              title={`${swatch.name}: ${swatch.hex}`}
+                            >
+                              <span
+                                className="w-3.5 h-3.5 rounded-full border border-white/20 shrink-0"
+                                style={{ backgroundColor: swatch.hex }}
+                              />
+                              <span className="text-[11px] font-mono text-white/70">{swatch.hex}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    )}
 
                     <section className="pt-6 border-t border-white/5 space-y-4">
                       {project.liveUrl && (

@@ -79,7 +79,16 @@ export default function ProjectCard({ project, onOpenCaseStudy }: ProjectCardPro
       {/* Background Media */}
       <div className="absolute inset-0 z-0">
         {/* Placeholder Gradient Fallback */}
-        <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent" />
+        <div
+          className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent"
+          style={
+            !project.imageFallback && project.caseStudy.brandPalette?.[0]
+              ? {
+                  backgroundImage: `radial-gradient(circle at 30% 25%, ${project.caseStudy.brandPalette[0].hex}cc 0%, ${project.caseStudy.brandPalette[1]?.hex ?? project.caseStudy.brandPalette[0].hex}88 45%, transparent 85%)`,
+                }
+              : undefined
+          }
+        />
         
         {/* Image Fallback */}
         {project.imageFallback && (
