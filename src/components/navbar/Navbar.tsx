@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { motion, useScroll, useMotionValueEvent } from "framer-motion";
 import Link from "next/link";
 import clsx from "clsx";
 import { Download, Menu } from "lucide-react";
-import MobileMenu from "./MobileMenu";
+
+const MobileMenu = dynamic(() => import("./MobileMenu"), { ssr: false });
 
 const NAV_LINKS = [
   { name: "About", href: "#about" },
@@ -22,6 +24,7 @@ export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [hasOpenedMobileMenu, setHasOpenedMobileMenu] = useState(false);
   const [hoveredLink, setHoveredLink] = useState<string | null>(null);
 
   useMotionValueEvent(scrollY, "change", (latest) => {
@@ -117,7 +120,10 @@ export default function Navbar() {
 
           {/* Mobile Menu Toggle */}
           <button
-            onClick={() => setIsMobileMenuOpen(true)}
+            onClick={() => {
+              setHasOpenedMobileMenu(true);
+              setIsMobileMenuOpen(true);
+            }}
             className="md:hidden p-2 -mr-2 text-gray-custom hover:text-white transition-colors"
             aria-label="Open menu"
             aria-expanded={isMobileMenuOpen}
@@ -127,12 +133,14 @@ export default function Navbar() {
         </div>
       </motion.header>
 
-      {/* Mobile Menu Component */}
-      <MobileMenu
-        isOpen={isMobileMenuOpen}
-        onClose={() => setIsMobileMenuOpen(false)}
-        links={NAV_LINKS}
-      />
+      {/* Mobile Menu Component (loaded on demand) */}
+      {hasOpenedMobileMenu && (
+        <MobileMenu
+          isOpen={isMobileMenuOpen}
+          onClose={() => setIsMobileMenuOpen(false)}
+          links={NAV_LINKS}
+        />
+      )}
     </>
   );
 }

@@ -2,7 +2,7 @@
 
 import { motion, useMotionValue, useSpring, useTransform, Variants } from "framer-motion";
 import { Project } from "./ProjectData";
-import { ArrowRight, Play, Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 import Image from "next/image";
 
@@ -12,13 +12,13 @@ interface ProjectCardProps {
 }
 
 const cardVariants: Variants = {
-  hidden: { opacity: 0, scale: 0.96, filter: "blur(10px)" },
+  hidden: { opacity: 0, y: 16, scale: 0.97 },
   visible: { 
     opacity: 1, 
+    y: 0,
     scale: 1, 
-    filter: "blur(0px)",
     transition: { 
-      duration: 0.8, 
+      duration: 0.6, 
       ease: [0.16, 1, 0.3, 1]
     } 
   }
@@ -96,8 +96,16 @@ export default function ProjectCard({ project, onOpenCaseStudy }: ProjectCardPro
             src={project.imageFallback}
             alt={project.title}
             fill
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            className={`object-cover transition-all duration-700 ease-out ${isHovered && !project.videoPreview ? "opacity-100 scale-[1.03]" : "opacity-50 scale-100"}`}
+            loading="lazy"
+            decoding="async"
+            sizes={
+              project.colSpanClasses.includes("lg:col-span-6")
+                ? "(max-width: 768px) 100vw, (max-width: 1400px) 95vw, 1300px"
+                : project.colSpanClasses.includes("lg:col-span-3")
+                ? "(max-width: 768px) 100vw, 50vw"
+                : "(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            }
+            className={`object-cover object-top transition-all duration-700 ease-out ${isHovered && !project.videoPreview ? "opacity-100 scale-[1.03]" : "opacity-50 scale-100"}`}
           />
         )}
         

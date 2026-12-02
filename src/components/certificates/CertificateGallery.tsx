@@ -1,16 +1,24 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { motion, Variants } from "framer-motion";
 import { CERTIFICATE_DATA, CertificateItem } from "./CertificateData";
 import JourneyCard from "./JourneyCard";
 import JourneyProgress from "./JourneyProgress";
 import JourneyConnector from "./JourneyConnector";
-import CertificateModal from "./CertificateModal";
-import { Briefcase, GraduationCap, Search, Filter, Sparkles } from "lucide-react";
+import { Briefcase, GraduationCap, Search, Filter } from "lucide-react";
+
+const CertificateModal = dynamic(() => import("./CertificateModal"), { ssr: false });
 
 export default function CertificateGallery() {
   const [activeCertificate, setActiveCertificate] = useState<CertificateItem | null>(null);
+  const [hasOpenedModal, setHasOpenedModal] = useState(false);
+
+  const handleSelectCertificate = (item: CertificateItem) => {
+    setHasOpenedModal(true);
+    setActiveCertificate(item);
+  };
   const [selectedCategory, setSelectedCategory] = useState<"All" | "Internship" | "Course">("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [hoveredBranch, setHoveredBranch] = useState<"internship" | "course" | null>(null);
@@ -164,7 +172,7 @@ export default function CertificateGallery() {
                   <motion.div key={item.id} variants={itemVariants}>
                     <JourneyCard
                       certificate={item}
-                      onClick={() => setActiveCertificate(item)}
+                      onClick={() => handleSelectCertificate(item)}
                       onHoverStateChange={(isHovered) => setHoveredBranch(isHovered ? "internship" : null)}
                     />
                   </motion.div>
@@ -221,7 +229,7 @@ export default function CertificateGallery() {
                   <motion.div key={item.id} variants={itemVariants}>
                     <JourneyCard
                       certificate={item}
-                      onClick={() => setActiveCertificate(item)}
+                      onClick={() => handleSelectCertificate(item)}
                       onHoverStateChange={(isHovered) => setHoveredBranch(isHovered ? "course" : null)}
                     />
                   </motion.div>
@@ -250,11 +258,13 @@ export default function CertificateGallery() {
         <div className="w-px h-12 bg-gradient-to-t from-transparent via-cyan-500/50 to-purple-500/50 mt-6" />
       </div>
 
-      {/* Modal Integration */}
-      <CertificateModal 
-        certificate={activeCertificate} 
-        onClose={() => setActiveCertificate(null)} 
-      />
+      {/* Modal Integration (loaded on demand) */}
+      {(hasOpenedModal || activeCertificate !== null) && (
+        <CertificateModal 
+          certificate={activeCertificate} 
+          onClose={() => setActiveCertificate(null)} 
+        />
+      )}
 
     </div>
   );

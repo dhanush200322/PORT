@@ -241,7 +241,7 @@ export const PROJECTS_DATA: Project[] = [
     technologies: ["Next.js", "TypeScript", "Tailwind CSS", "Express.js", "Redis", "Docker", "JWT", "Groq API", "Razorpay"],
     githubUrl: null,
     liveUrl: "https://ai-agent-pohw.vercel.app/",
-    imageFallback: "/logonex.png",
+    imageFallback: "/projects/nexora-ai.webp",
     videoPreview: "",
     colSpanClasses: "col-span-1 md:col-span-1 lg:col-span-3",
     caseStudy: {
@@ -271,7 +271,7 @@ export const PROJECTS_DATA: Project[] = [
     technologies: ["React", "Tailwind CSS", "Supabase", "AI Agents"],
     githubUrl: null,
     liveUrl: "https://av-care-os.vercel.app/",
-    imageFallback: "/avcareos.png",
+    imageFallback: "/projects/av-care-os.webp",
     videoPreview: "",
     colSpanClasses: "col-span-1 md:col-span-1 lg:col-span-3",
     caseStudy: {
@@ -300,7 +300,7 @@ export const PROJECTS_DATA: Project[] = [
     technologies: ["React", "Tailwind", "Supabase", "Groq API", "Stripe"],
     githubUrl: null,
     liveUrl: "https://notebook-llm-space-myfb.vercel.app/",
-    imageFallback: "/notebookai.png",
+    imageFallback: "/projects/notebook-ai.webp",
     videoPreview: "",
     colSpanClasses: "col-span-1 md:col-span-1 lg:col-span-3",
     caseStudy: {
@@ -329,7 +329,7 @@ export const PROJECTS_DATA: Project[] = [
     technologies: ["React", "NestJS", "PostgreSQL", "Prisma"],
     githubUrl: null,
     liveUrl: "https://finance-tracker-gules-nu.vercel.app/",
-    imageFallback: "/tracker.png",
+    imageFallback: "/projects/finance-tracker.webp",
     videoPreview: "",
     colSpanClasses: "col-span-1 md:col-span-1 lg:col-span-3",
     caseStudy: {
@@ -358,7 +358,7 @@ export const PROJECTS_DATA: Project[] = [
     technologies: ["React", "Node.js", "OpenAI API", "RAG"],
     githubUrl: "https://github.com/yourusername/smart-home-rag",
     liveUrl: null,
-    imageFallback: "/ragchatbot.png",
+    imageFallback: "/projects/smart-home-rag.webp",
     videoPreview: "",
     colSpanClasses: "col-span-1 md:col-span-1 lg:col-span-3",
     caseStudy: {
@@ -415,7 +415,7 @@ export const PROJECTS_DATA: Project[] = [
     technologies: ["HTML", "CSS", "JavaScript"],
     githubUrl: null,
     liveUrl: "https://temple-gym.netlify.app/",
-    imageFallback: "/gym.png",
+    imageFallback: "/projects/temple-gym.webp",
     videoPreview: "",
     colSpanClasses: "col-span-1 md:col-span-1 lg:col-span-2",
     caseStudy: {
@@ -440,7 +440,7 @@ export const PROJECTS_DATA: Project[] = [
     technologies: ["React", "CSS", "Firebase", "SQL"],
     githubUrl: null,
     liveUrl: "https://dailymessage-two.vercel.app/",
-    imageFallback: "/WM.png",
+    imageFallback: "/projects/dm-healthy.webp",
     videoPreview: "",
     colSpanClasses: "col-span-1 md:col-span-1 lg:col-span-2",
     caseStudy: {

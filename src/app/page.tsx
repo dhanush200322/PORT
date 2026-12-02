@@ -1,16 +1,16 @@
+import dynamic from "next/dynamic";
 import Hero from "@/components/hero/Hero";
 import About from "@/components/about/About";
 import Expertise from "@/components/expertise/Expertise";
 import Projects from "@/components/projects/Projects";
-import AutomationSection from "@/components/automation/AutomationSection";
-import Experience from "@/components/experience/Experience";
 
-import Academic from "@/components/academic/Academic";
-import Certificates from "@/components/certificates/Certificates";
-import Services from "@/components/services/Services";
-import Contact from "@/components/contact/Contact";
-
-import Footer from "@/components/footer/Footer";
+const AutomationSection = dynamic(() => import("@/components/automation/AutomationSection"));
+const Experience = dynamic(() => import("@/components/experience/Experience"));
+const Academic = dynamic(() => import("@/components/academic/Academic"));
+const Certificates = dynamic(() => import("@/components/certificates/Certificates"));
+const Services = dynamic(() => import("@/components/services/Services"));
+const Contact = dynamic(() => import("@/components/contact/Contact"));
+const Footer = dynamic(() => import("@/components/footer/Footer"));
 
 export default function Home() {
   return (

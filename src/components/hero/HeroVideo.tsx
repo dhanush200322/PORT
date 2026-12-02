@@ -30,6 +30,8 @@ export default function HeroVideo() {
     }
   };
 
+  const attemptPlayRef = useRef<(retryCount?: number) => Promise<void>>(async () => {});
+
   const attemptPlay = useCallback(async (retryCount = 0) => {
     if (!videoRef.current) return;
 
@@ -40,12 +42,12 @@ export default function HeroVideo() {
       await videoRef.current.play();
       setHasStartedPlaying(true);
       logDebug(retryCount === 0 ? "autoplay success" : `retry #${retryCount}`);
-    } catch (err) {
+    } catch {
       // If play fails, retry or wait for interaction
       if (retryCount === 0) {
-        setTimeout(() => attemptPlay(1), 300);
+        setTimeout(() => attemptPlayRef.current(1), 300);
       } else if (retryCount === 1) {
-        setTimeout(() => attemptPlay(2), 800);
+        setTimeout(() => attemptPlayRef.current(2), 800);
       } else {
         logDebug("waiting for interaction to recover playback");
         // Add interaction listeners as fallback
@@ -80,53 +82,60 @@ export default function HeroVideo() {
   }, []);
 
   useEffect(() => {
+    attemptPlayRef.current = attemptPlay;
+  }, [attemptPlay]);
+
+  useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
-    const handleLoadedMetadata = () => {
-      logDebug("metadata loaded");
-      attemptPlay();
+    let cancelled = false;
+    const startDeferredPlayback = () => {
+      if (cancelled || !videoRef.current) return;
+      if (videoRef.current.readyState === 0) {
+        videoRef.current.load();
+      }
+      attemptPlay(0);
     };
 
-    if (video.readyState >= 1) { // HAVE_METADATA or greater
-      handleLoadedMetadata();
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    let idleId: number | undefined;
+    let timerId: ReturnType<typeof setTimeout> | undefined;
+
+    if (typeof win.requestIdleCallback === "function") {
+      idleId = win.requestIdleCallback(startDeferredPlayback, { timeout: 600 });
     } else {
-      video.addEventListener('loadedmetadata', handleLoadedMetadata);
+      timerId = setTimeout(startDeferredPlayback, 250);
     }
 
     // Page Visibility API
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && videoRef.current?.paused) {
-        attemptPlay(0); // Restart the retry flow
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    // Intelligent playback recovery
-    const handlePlaybackStalled = () => {
-      if (document.visibilityState === 'visible' && videoRef.current?.paused) {
+      if (document.visibilityState === "visible" && videoRef.current?.paused) {
         attemptPlay(0);
       }
     };
-    video.addEventListener('pause', handlePlaybackStalled);
-    video.addEventListener('waiting', handlePlaybackStalled);
-    video.addEventListener('suspend', handlePlaybackStalled);
-    video.addEventListener('stalled', handlePlaybackStalled);
-    
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     const handlePlaying = () => {
       setHasStartedPlaying(true);
       logDebug("playback started");
     };
-    video.addEventListener('playing', handlePlaying);
+    video.addEventListener("playing", handlePlaying);
 
     return () => {
-      video.removeEventListener('loadedmetadata', handleLoadedMetadata);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      video.removeEventListener('pause', handlePlaybackStalled);
-      video.removeEventListener('waiting', handlePlaybackStalled);
-      video.removeEventListener('suspend', handlePlaybackStalled);
-      video.removeEventListener('stalled', handlePlaybackStalled);
-      video.removeEventListener('playing', handlePlaying);
+      cancelled = true;
+      if (idleId !== undefined && typeof win.cancelIdleCallback === "function") {
+        win.cancelIdleCallback(idleId);
+      }
+      if (timerId !== undefined) {
+        clearTimeout(timerId);
+      }
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      video.removeEventListener("playing", handlePlaying);
     };
   }, [attemptPlay]);
 
@@ -192,11 +201,10 @@ export default function HeroVideo() {
       >
         <video
           ref={videoRef}
-          autoPlay
           loop
           muted={isMuted}
           playsInline
-          preload="metadata"
+          preload="none"
           // scale-125 forces the video to zoom in 25%, definitively pushing watermarks off-screen
           className="absolute inset-0 w-full h-full object-cover scale-125"
         >

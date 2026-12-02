@@ -1,10 +1,12 @@
 "use client";
 
 import { motion, Variants } from "framer-motion";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { PROJECTS_DATA, Project } from "./ProjectData";
 import ProjectCard from "./ProjectCard";
-import ProjectModal from "./ProjectModal";
+
+const ProjectModal = dynamic(() => import("./ProjectModal"), { ssr: false });
 
 const gridVariants: Variants = {
   hidden: { opacity: 0 },
@@ -16,8 +18,10 @@ const gridVariants: Variants = {
 
 export default function ProjectsGrid() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [hasOpenedModal, setHasOpenedModal] = useState(false);
 
   const handleOpenCaseStudy = (project: Project) => {
+    setHasOpenedModal(true);
     setSelectedProject(project);
   };
 
@@ -43,11 +47,13 @@ export default function ProjectsGrid() {
         ))}
       </motion.div>
 
-      {/* Case Study Modal */}
-      <ProjectModal 
-        project={selectedProject} 
-        onClose={handleCloseCaseStudy} 
-      />
+      {/* Case Study Modal (loaded on demand) */}
+      {hasOpenedModal && (
+        <ProjectModal 
+          project={selectedProject} 
+          onClose={handleCloseCaseStudy} 
+        />
+      )}
     </>
   );
 }
