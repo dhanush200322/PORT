@@ -37,7 +37,48 @@ export interface Project {
 }
 
 export const PROJECTS_DATA: Project[] = [
-  // 🛒 0. NexCart – Global Commerce Marketplace (Featured MERN Platform)
+  // 🤖 0. MATRIX CRM – AI-Powered CRM Platform (Featured Multi-Tenant SaaS)
+  {
+    id: "matrix-crm",
+    title: "MATRIX CRM",
+    category: "AI-Powered Customer Relationship Management Platform",
+    shortDescription:
+      "An intelligent CRM platform combining customer management, sales tracking, business analytics, and AI-powered capabilities in one unified workspace.",
+    status: "LIVE",
+    isFeatured: true,
+    meta: {
+      year: "2026",
+      role: "Full Stack Developer",
+      context: "Multi-Tenant AI SaaS",
+    },
+    technologies: ["Next.js", "TypeScript", "PostgreSQL", "Redis", "Turborepo", "RLS & RBAC"],
+    githubUrl: null,
+    liveUrl: "https://matrix-crm-flame.vercel.app/",
+    imageFallback: "/projects/matrix-crm-thumbnail.webp",
+    videoPreview: "",
+    colSpanClasses: "col-span-1 md:col-span-2 lg:col-span-6",
+    caseStudy: {
+      overview:
+        "MATRIX CRM is a modern AI-powered customer relationship management platform designed to simplify customer management, sales operations, business intelligence, and team productivity through an intelligent, centralized workspace.",
+      problem:
+        "Growing teams often juggle fragmented tools for customer records, support queues, sales pipelines, and analytics—creating data silos, inconsistent tenant isolation, and slow operational visibility.",
+      solution:
+        "Engineered a unified multi-tenant CRM workspace featuring organization-scoped data isolation (RLS & RBAC), an Executive Dashboard for real-time KPIs and SLA tracking, an AI Copilot for business insights, and modular workflows across customer, support, and revenue operations.",
+      architecture: [
+        "Web Application: Next.js 15 & TypeScript monorepo (Turborepo + pnpm) with shared @matrix-crm/types, @matrix-crm/ui, and @matrix-crm/validation packages.",
+        "Data & Isolation: Managed PostgreSQL with Row-Level Security (RLS) and Role-Based Access Control (RBAC) for strict multi-tenant workspace scoping.",
+        "Performance & Sessions: Redis-backed caching and server-side session management."
+      ],
+      techStack: ["Next.js", "TypeScript", "PostgreSQL", "Redis", "Turborepo", "pnpm", "RLS & RBAC"],
+      brandPalette: [
+        { name: "Sidebar Teal", hex: "#0D3B35" },
+        { name: "Surface Dark", hex: "#0B1917" },
+        { name: "Accent Mint", hex: "#2DD4BF" },
+        { name: "Primary Teal", hex: "#0F766E" }
+      ]
+    }
+  },
+  // 🛒 1. NexCart – Global Commerce Marketplace (Featured MERN Platform)
   {
     id: "nexcart",
     title: "NexCart – Global Commerce Marketplace",
