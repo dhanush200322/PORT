@@ -35,7 +35,7 @@ export default function Certificates() {
           className="max-w-3xl text-center mb-20"
         >
           <p className="text-xl md:text-2xl font-light text-white/80 leading-relaxed italic">
-            "Continuous learning has been the foundation of every skill I've developed."
+            &ldquo;Continuous learning has been the foundation of every skill I&apos;ve developed.&rdquo;
           </p>
         </motion.div>
 

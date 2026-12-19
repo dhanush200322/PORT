@@ -55,7 +55,7 @@ export default function Navbar() {
             href="#"
             onClick={scrollToTop}
             className="flex items-center text-2xl font-bold tracking-tighter text-white/90 hover:text-white transition-colors relative group select-none"
-            aria-label="Scroll to top"
+            aria-label="D. Scroll to top"
           >
             <span className="relative">
               D
@@ -66,7 +66,7 @@ export default function Navbar() {
           </a>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center gap-8 lg:gap-10 h-full" onMouseLeave={() => setHoveredLink(null)}>
+          <nav className="hidden lg:flex items-center justify-center gap-1 xl:gap-6 flex-1 min-w-0 px-4 h-full" onMouseLeave={() => setHoveredLink(null)}>
             {NAV_LINKS.map((link) => {
               const isActive = activeSection === link.name.toLowerCase();
               return (
@@ -76,7 +76,7 @@ export default function Navbar() {
                   onMouseEnter={() => setHoveredLink(link.name)}
                   onClick={() => setActiveSection(link.name.toLowerCase())}
                   className={clsx(
-                    "relative px-4 py-2 text-[15px] font-medium transition-colors duration-200",
+                    "relative px-3 xl:px-4 py-2 text-[15px] font-medium transition-colors duration-200 whitespace-nowrap",
                     isActive ? "text-white" : "text-gray-custom hover:text-white"
                   )}
                 >
@@ -113,7 +113,7 @@ export default function Navbar() {
             download="Dhanush_AV_Resume.pdf"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden md:flex items-center gap-2 px-6 py-2.5 rounded-full text-[15px] font-medium bg-gradient-to-r from-[#4F8CFF] to-[#6A5CFF] text-white hover:scale-[1.03] transition-all duration-250 shadow-[0_4px_14px_0_rgba(79,140,255,0.39)] hover:shadow-[0_6px_20px_rgba(79,140,255,0.23)]"
+            className="hidden lg:flex shrink-0 items-center gap-2 px-6 py-2.5 rounded-full text-[15px] font-medium bg-gradient-to-r from-[#4F8CFF] to-[#6A5CFF] text-white hover:scale-[1.03] transition-all duration-250 shadow-[0_4px_14px_0_rgba(79,140,255,0.39)] hover:shadow-[0_6px_20px_rgba(79,140,255,0.23)]"
           >
             Resume <Download className="w-4 h-4" />
           </a>
@@ -124,7 +124,7 @@ export default function Navbar() {
               setHasOpenedMobileMenu(true);
               setIsMobileMenuOpen(true);
             }}
-            className="md:hidden p-2 -mr-2 text-gray-custom hover:text-white transition-colors"
+            className="lg:hidden p-2 -mr-2 text-gray-custom hover:text-white transition-colors"
             aria-label="Open menu"
             aria-expanded={isMobileMenuOpen}
           >

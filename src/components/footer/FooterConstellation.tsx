@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useReducedMotion } from "framer-motion";
 
 interface Particle {
@@ -13,61 +13,102 @@ interface Particle {
 
 const CONNECTION_DISTANCE = 200;
 
+function getParticleCountSnapshot(): number {
+  const width = window.innerWidth;
+  if (width > 1024) return 30; // Desktop
+  if (width > 768) return 18; // Tablet
+  return 8; // Mobile
+}
+
+function subscribeResize(callback: () => void) {
+  window.addEventListener("resize", callback);
+  return () => window.removeEventListener("resize", callback);
+}
+
 export default function FooterConstellation() {
   const containerRef = useRef<HTMLDivElement>(null);
   const requestRef = useRef<number | undefined>(undefined);
   const prefersReducedMotion = useReducedMotion();
   const [isVisible, setIsVisible] = useState(false);
-  const [particleCount, setParticleCount] = useState(0);
+  const particleCount = useSyncExternalStore(subscribeResize, getParticleCountSnapshot, () => 0);
   
   // Refs for direct DOM manipulation to avoid React re-renders
   const particlesRef = useRef<Particle[]>([]);
   const circlesRef = useRef<(SVGCircleElement | null)[]>([]);
   const linesRef = useRef<(SVGLineElement | null)[]>([]);
   
-  // Track mouse without triggering re-renders
+  // Track mouse and cached container dimensions without forcing per-frame layout reads
   const mousePosRef = useRef({ x: -1000, y: -1000 });
+  const sizeRef = useRef({ width: 0, height: 0 });
+  const rectRef = useRef<DOMRect | null>(null);
 
   // Intersection Observer to pause when out of view
   useEffect(() => {
+    const node = containerRef.current;
+    if (!node) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         setIsVisible(entry.isIntersecting);
       },
       { threshold: 0 }
     );
-    if (containerRef.current) observer.observe(containerRef.current);
+    observer.observe(node);
     return () => observer.disconnect();
   }, []);
 
-  // Initialize particles once
+  // Cache container size via ResizeObserver (avoids getBoundingClientRect in rAF)
   useEffect(() => {
-    if (typeof window === "undefined" || prefersReducedMotion) return;
-    
-    // Determine motion level based on screen width
-    const width = window.innerWidth;
-    let count = 8; // Mobile
-    if (width > 1024) count = 30; // Desktop
-    else if (width > 768) count = 18; // Tablet
-    
-    setParticleCount(count);
+    const node = containerRef.current;
+    if (!node || prefersReducedMotion) return;
 
-    particlesRef.current = Array.from({ length: count }).map((_, i) => ({
+    const updateSize = () => {
+      sizeRef.current = {
+        width: node.clientWidth || window.innerWidth,
+        height: node.clientHeight || window.innerHeight,
+      };
+      rectRef.current = node.getBoundingClientRect();
+    };
+
+    updateSize();
+
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateSize) : null;
+    resizeObserver?.observe(node);
+    window.addEventListener("scroll", updateSize, { passive: true });
+    window.addEventListener("resize", updateSize, { passive: true });
+
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener("scroll", updateSize);
+      window.removeEventListener("resize", updateSize);
+    };
+  }, [prefersReducedMotion]);
+
+  // Initialize particles when count changes
+  useEffect(() => {
+    if (prefersReducedMotion || particleCount === 0) return;
+    const width = sizeRef.current.width || containerRef.current?.clientWidth || window.innerWidth;
+    const height = sizeRef.current.height || containerRef.current?.clientHeight || window.innerHeight;
+
+    particlesRef.current = Array.from({ length: particleCount }).map((_, i) => ({
       id: i,
-      x: Math.random() * window.innerWidth,
-      y: Math.random() * window.innerHeight,
+      x: Math.random() * width,
+      y: Math.random() * height,
       vx: (Math.random() - 0.5) * 0.5,
       vy: (Math.random() - 0.5) * 0.5,
     }));
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, particleCount]);
 
   // Animation Loop - Direct DOM mutation
   useEffect(() => {
     if (!isVisible || prefersReducedMotion || particlesRef.current.length === 0) return;
 
     const animate = () => {
-      if (!containerRef.current) return;
-      const { width, height } = containerRef.current.getBoundingClientRect();
+      const { width, height } = sizeRef.current;
+      if (width === 0 || height === 0) {
+        requestRef.current = requestAnimationFrame(animate);
+        return;
+      }
       const mouse = mousePosRef.current;
 
       particlesRef.current.forEach((p, i) => {
@@ -113,8 +154,9 @@ export default function FooterConstellation() {
   }, [isVisible, prefersReducedMotion]);
 
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
+    const rect = rectRef.current ?? containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    rectRef.current = rect;
     mousePosRef.current = {
       x: e.clientX - rect.left,
       y: e.clientY - rect.top

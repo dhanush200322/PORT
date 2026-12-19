@@ -27,7 +27,7 @@ export default function Academic() {
           className="max-w-3xl text-center mb-20"
         >
           <p className="text-2xl md:text-3xl lg:text-4xl font-light text-white/80 leading-relaxed italic">
-            "Every lesson learned became another building block toward becoming the developer I am today."
+            &ldquo;Every lesson learned became another building block toward becoming the developer I am today.&rdquo;
           </p>
         </motion.div>
 

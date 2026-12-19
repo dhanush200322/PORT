@@ -71,7 +71,7 @@ export default function Contact() {
           transition={{ duration: 1, ease: "easeOut" }}
           className="text-white/40 text-[var(--text-body)] font-light italic leading-relaxed"
         >
-          "Thank you for exploring my journey.<br/>Let's create something meaningful together."
+          &ldquo;Thank you for exploring my journey.<br/>Let&apos;s create something meaningful together.&rdquo;
         </motion.p>
       </div>
 

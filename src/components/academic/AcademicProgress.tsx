@@ -32,7 +32,7 @@ export default function AcademicProgress({ score }: AcademicProgressProps) {
           cx="32"
           cy="32"
           r={radius}
-          stroke="var(--primary)"
+          stroke="var(--color-primary)"
           strokeWidth="2"
           fill="none"
           strokeLinecap="round"

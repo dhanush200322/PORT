@@ -47,7 +47,7 @@ export default function AutomationCTA() {
               className="w-full sm:w-auto px-9 py-4 rounded-full bg-white/5 border border-white/10 text-white font-bold text-xs md:text-sm uppercase tracking-widest hover:bg-white/10 hover:border-white/30 transition-all flex items-center justify-center gap-2"
             >
               <MessageSquare className="w-4 h-4" />
-              <span>Let's Work Together</span>
+              <span>Let&apos;s Work Together</span>
             </a>
           </div>
 

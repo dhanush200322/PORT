@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { CheckCircle2, Globe, Sparkles, DollarSign, Layers } from "lucide-react";
+import { Globe, Sparkles, DollarSign, Layers } from "lucide-react";
 
 const CLIENT_WORKFLOW_STAGES = [
   "Client Inquiry",

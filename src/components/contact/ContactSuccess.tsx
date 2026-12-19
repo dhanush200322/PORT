@@ -8,6 +8,13 @@ interface ContactSuccessProps {
   onReset: () => void;
 }
 
+const SUCCESS_PARTICLES = Array.from({ length: 18 }).map((_, i) => ({
+  id: i,
+  x: (i % 6) * 15 - 45 + (((i * 37) % 100) / 100) * 20,
+  delay: i * 0.05 + (((i * 53) % 100) / 100) * 0.2,
+  duration: 2 + (((i * 71) % 100) / 100) * 1.5,
+}));
+
 export default function ContactSuccess({ onReset }: ContactSuccessProps) {
   const prefersReducedMotion = useReducedMotion();
   const [isInteracted, setIsInteracted] = useState(false);
@@ -36,14 +43,6 @@ export default function ContactSuccess({ onReset }: ContactSuccessProps) {
 
   const titleWords = ["Message", "Sent", "Successfully"];
 
-  // Generate deterministic particles for premium effect
-  const particles = Array.from({ length: 18 }).map((_, i) => ({
-    id: i,
-    x: (i % 6) * 15 - 45 + Math.random() * 20,
-    delay: i * 0.05 + Math.random() * 0.2,
-    duration: 2 + Math.random() * 1.5,
-  }));
-
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.98, filter: "blur(10px)" }}
@@ -67,7 +66,7 @@ export default function ContactSuccess({ onReset }: ContactSuccessProps) {
 
       {/* Particles */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none z-0 rounded-[2.5rem]">
-        {particles.map((p) => (
+        {SUCCESS_PARTICLES.map((p) => (
           <motion.div
             key={p.id}
             initial={{ opacity: 0, y: "60%", x: `${p.x}px`, scale: 0.5 }}
@@ -140,7 +139,7 @@ export default function ContactSuccess({ onReset }: ContactSuccessProps) {
         transition={{ delay: 0.6, duration: 0.6, ease: "easeOut" }}
         className="text-[var(--text-body)] text-white/60 max-w-md mx-auto mb-12 z-10 leading-relaxed font-light"
       >
-        Your inquiry has been secured. I'll review your details and be in touch shortly.
+        Your inquiry has been secured. I&apos;ll review your details and be in touch shortly.
       </motion.p>
 
       {/* Buttons */}
@@ -175,7 +174,7 @@ export default function ContactSuccess({ onReset }: ContactSuccessProps) {
         className="absolute bottom-8 left-0 w-full text-center z-10 px-6"
       >
         <p className="text-white/30 text-sm font-light italic">
-          "Thank you for your time. I'm looking forward to connecting with you."
+          &ldquo;Thank you for your time. I&apos;m looking forward to connecting with you.&rdquo;
         </p>
       </motion.div>
 

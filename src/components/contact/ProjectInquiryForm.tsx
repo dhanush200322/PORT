@@ -1,10 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import { Send, Upload, Loader2, Sparkles } from "lucide-react";
-import PhoneInput from "react-phone-number-input";
-import "react-phone-number-input/style.css";
+
+const LazyPhoneField = dynamic(() => import("./LazyPhoneField"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full bg-white/5 border border-white/10 rounded-xl min-h-[48px]" />
+  ),
+});
 
 interface FormData {
   fullName: string;
@@ -24,6 +30,28 @@ const PURPOSES = [
   "Full-Time Opportunity"
 ];
 
+const ALLOWED_FILE_ACCEPT =
+  "image/png,image/jpeg,image/webp,image/gif,application/pdf,text/plain,.doc,.docx,.xls,.xlsx,application/zip,video/mp4,video/webm,video/quicktime";
+
+const ALLOWED_MIME_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+  "application/pdf",
+  "text/plain",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/zip",
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+]);
+
+type AttachmentItem = { id: string; file: File };
+
 export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => void }) {
   const [formData, setFormData] = useState<FormData>({
     fullName: "",
@@ -36,52 +64,86 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
   });
 
   const [whatsappSameAsPhone, setWhatsappSameAsPhone] = useState(false);
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<AttachmentItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
+  const [shouldLoadPhoneInput, setShouldLoadPhoneInput] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    setIsMounted(true);
-  }, []);
+    if (shouldLoadPhoneInput) return;
+    const node = formRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoadPhoneInput(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "600px 0px" }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [shouldLoadPhoneInput]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      const selectedFiles = Array.from(e.target.files);
-      
-      // Calculate total size including existing files
-      const currentTotalSize = files.reduce((acc, f) => acc + f.size, 0);
-      const newFilesSize = selectedFiles.reduce((acc, f) => acc + f.size, 0);
-      
-      // Because we use Base64 encoding (adds ~33% overhead) and Vercel has a 4.5MB limit
-      const MAX_TOTAL_SIZE = 3 * 1024 * 1024; // 3MB raw size max
+    const input = e.target;
+    if (!input.files) return;
+    const selectedFiles = Array.from(input.files);
+    // Reset input value so re-selecting a previously removed file fires onChange again
+    input.value = "";
 
-      if (currentTotalSize + newFilesSize > MAX_TOTAL_SIZE) {
-        setError(`Total file size cannot exceed 3MB. Please select smaller files.`);
-        return;
-      }
-      
-      if (files.length + selectedFiles.length > 5) {
-        setError("Maximum 5 files allowed.");
-        return;
-      }
-      
-      setError(null); // Clear errors if valid
-      setFiles(prev => [...prev, ...selectedFiles]);
+    const unsupported = selectedFiles.find(
+      (f) => !ALLOWED_MIME_TYPES.has(f.type.toLowerCase().trim())
+    );
+    if (unsupported) {
+      setError(`Unsupported file type (${unsupported.name}). Please attach images, documents, ZIP, or MP4/WebM/MOV videos.`);
+      return;
     }
+
+    // Calculate total size including existing files
+    const currentTotalSize = files.reduce((acc, item) => acc + item.file.size, 0);
+    const newFilesSize = selectedFiles.reduce((acc, f) => acc + f.size, 0);
+
+    // Because we use Base64 encoding (adds ~33% overhead) and Vercel has a 4.5MB limit
+    const MAX_TOTAL_SIZE = 3 * 1024 * 1024; // 3MB raw size max
+
+    if (currentTotalSize + newFilesSize > MAX_TOTAL_SIZE) {
+      setError("Total file size cannot exceed 3MB. Please select smaller files.");
+      return;
+    }
+
+    if (files.length + selectedFiles.length > 5) {
+      setError("Maximum 5 files allowed.");
+      return;
+    }
+
+    setError(null);
+    setFiles((prev) => [
+      ...prev,
+      ...selectedFiles.map((file) => ({
+        id: `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(36).slice(2, 8)}`,
+        file,
+      })),
+    ]);
   };
 
-  const removeFile = (index: number) => {
-    setFiles(prev => prev.filter((_, i) => i !== index));
-    setError(null); // Clear errors in case they removed a file to get under the limit
+  const removeFile = (id: string) => {
+    setFiles((prev) => prev.filter((item) => item.id !== id));
+    setError(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     setError(null);
-    setIsUploading(true);
+    setIsUploading(files.length > 0);
 
     try {
       // Convert files to Base64 to avoid mobile browser FormData streaming bugs
@@ -89,16 +151,18 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
         const reader = new FileReader();
         reader.readAsDataURL(file);
         reader.onload = () => resolve(reader.result as string);
-        reader.onerror = error => reject(error);
+        reader.onerror = (err) => reject(err);
       });
 
       const base64Attachments = await Promise.all(
-        files.map(async (file) => ({
+        files.map(async ({ file }) => ({
           name: file.name,
           type: file.type,
           data: await toBase64(file),
         }))
       );
+
+      setIsUploading(false);
 
       const payload = {
         ...formData,
@@ -106,7 +170,7 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
         attachments: base64Attachments,
       };
 
-      const response = await fetch(`${window.location.origin}/api/contact`, {
+      const response = await fetch("/api/contact", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -118,10 +182,10 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
         throw new Error("Files are too large. Vercel restricts uploads to 4.5MB total.");
       }
 
-      let data;
+      let data: { error?: string };
       try {
         data = await response.json();
-      } catch (err) {
+      } catch {
         throw new Error(`Server returned an unexpected error (${response.status}). Please try again later.`);
       }
 
@@ -132,8 +196,9 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
       if (onSuccess) {
         onSuccess();
       }
-    } catch (err: any) {
-      setError(err.message || "An error occurred while sending your message. Please try again.");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "An error occurred while sending your message. Please try again.";
+      setError(message);
     } finally {
       setIsSubmitting(false);
       setIsUploading(false);
@@ -142,6 +207,7 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
 
   return (
     <motion.form 
+      ref={formRef}
       onSubmit={handleSubmit}
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -153,15 +219,16 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
       
       <div className="flex items-center gap-2 mb-8">
         <Sparkles className="w-5 h-5 text-primary" />
-        <h3 className="text-xl font-semibold text-white">Let's Connect</h3>
+        <h3 className="text-xl font-semibold text-white">Let&apos;s Connect</h3>
       </div>
       
       <div className="space-y-6 relative z-10">
         {/* Full Name & Email */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-white/70 ml-1">Full Name *</label>
+            <label htmlFor="contact-fullName" className="text-sm font-medium text-white/70 ml-1">Full Name *</label>
             <input
+              id="contact-fullName"
               suppressHydrationWarning
               type="text"
               required
@@ -172,8 +239,9 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
             />
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-white/70 ml-1">Email Address *</label>
+            <label htmlFor="contact-email" className="text-sm font-medium text-white/70 ml-1">Email Address *</label>
             <input
+              id="contact-email"
               suppressHydrationWarning
               type="email"
               required
@@ -188,24 +256,35 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
         {/* Phone & WhatsApp */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-white/70 ml-1">Phone Number</label>
+            <label htmlFor="contact-phone" className="text-sm font-medium text-white/70 ml-1">Phone Number</label>
             <div suppressHydrationWarning>
-              {isMounted ? (
-                <PhoneInput
-                  international
-                  defaultCountry="IN"
+              {shouldLoadPhoneInput ? (
+                <LazyPhoneField
+                  id="contact-phone"
                   value={formData.phone}
-                  onChange={(value) => setFormData(prev => ({ ...prev, phone: value?.toString() || "" }))}
+                  onChange={(nextValue) => setFormData(prev => ({ ...prev, phone: nextValue }))}
                   className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 min-h-[48px] text-white focus-within:border-primary/50 focus-within:bg-white/10 transition-all phone-input-container"
                 />
               ) : (
-                <div className="w-full bg-white/5 border border-white/10 rounded-xl min-h-[48px]" />
+                <input
+                  id="contact-phone"
+                  type="tel"
+                  value={formData.phone}
+                  onFocus={() => setShouldLoadPhoneInput(true)}
+                  onClick={() => setShouldLoadPhoneInput(true)}
+                  onChange={(e) => {
+                    setShouldLoadPhoneInput(true);
+                    setFormData(prev => ({ ...prev, phone: e.target.value }));
+                  }}
+                  placeholder="+91"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 min-h-[48px] text-white placeholder-white/30 focus:outline-none focus:border-primary/50 focus:bg-white/10 transition-all"
+                />
               )}
             </div>
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between ml-1">
-              <label className="text-sm font-medium text-white/70">WhatsApp Number</label>
+              <label htmlFor="contact-whatsapp" className="text-sm font-medium text-white/70">WhatsApp Number</label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input 
                   type="checkbox" 
@@ -217,18 +296,30 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
               </label>
             </div>
             <div suppressHydrationWarning>
-              {isMounted ? (
+              {shouldLoadPhoneInput ? (
                 <div className={whatsappSameAsPhone ? "opacity-50 pointer-events-none" : ""}>
-                  <PhoneInput
-                    international
-                    defaultCountry="IN"
+                  <LazyPhoneField
+                    id="contact-whatsapp"
                     value={whatsappSameAsPhone ? formData.phone : formData.whatsapp}
-                    onChange={(value) => setFormData(prev => ({ ...prev, whatsapp: value?.toString() || "" }))}
+                    onChange={(nextValue) => setFormData(prev => ({ ...prev, whatsapp: nextValue }))}
                     className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 min-h-[48px] text-white focus-within:border-primary/50 focus-within:bg-white/10 transition-all phone-input-container"
                   />
                 </div>
               ) : (
-                <div className="w-full bg-white/5 border border-white/10 rounded-xl min-h-[48px]" />
+                <input
+                  id="contact-whatsapp"
+                  type="tel"
+                  value={whatsappSameAsPhone ? formData.phone : formData.whatsapp}
+                  disabled={whatsappSameAsPhone}
+                  onFocus={() => setShouldLoadPhoneInput(true)}
+                  onClick={() => setShouldLoadPhoneInput(true)}
+                  onChange={(e) => {
+                    setShouldLoadPhoneInput(true);
+                    setFormData(prev => ({ ...prev, whatsapp: e.target.value }));
+                  }}
+                  placeholder="+91"
+                  className={`w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 min-h-[48px] text-white placeholder-white/30 focus:outline-none focus:border-primary/50 focus:bg-white/10 transition-all ${whatsappSameAsPhone ? "opacity-50 pointer-events-none" : ""}`}
+                />
               )}
             </div>
           </div>
@@ -237,8 +328,9 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
         {/* Subject & Purpose */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-white/70 ml-1">Subject *</label>
+            <label htmlFor="contact-subject" className="text-sm font-medium text-white/70 ml-1">Subject *</label>
             <input
+              id="contact-subject"
               suppressHydrationWarning
               type="text"
               required
@@ -250,9 +342,10 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
           </div>
           
           <div className="space-y-2">
-            <label className="text-sm font-medium text-white/70 ml-1">Message Purpose *</label>
+            <label htmlFor="contact-purpose" className="text-sm font-medium text-white/70 ml-1">Message Purpose *</label>
             <div className="relative">
               <select
+                id="contact-purpose"
                 suppressHydrationWarning
                 required
                 value={formData.purpose}
@@ -273,8 +366,9 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
 
         {/* Message */}
         <div className="space-y-2">
-          <label className="text-sm font-medium text-white/70 ml-1">Message *</label>
+          <label htmlFor="contact-message" className="text-sm font-medium text-white/70 ml-1">Message *</label>
           <textarea
+            id="contact-message"
             suppressHydrationWarning
             required
             rows={4}
@@ -287,12 +381,14 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
 
         {/* File Upload */}
         <div className="space-y-2">
-          <label className="text-sm font-medium text-white/70 ml-1">Attachments (Images, Files, Videos)</label>
+          <label htmlFor="contact-attachments" className="text-sm font-medium text-white/70 ml-1">Attachments (Images, Files, Videos)</label>
           <div className="relative">
             <input
+              id="contact-attachments"
               suppressHydrationWarning
               type="file"
               multiple
+              accept={ALLOWED_FILE_ACCEPT}
               onChange={handleFileChange}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
               title="Upload attachments"
@@ -306,15 +402,15 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
           {/* File List */}
           {files.length > 0 && (
             <div className="flex flex-col gap-2 mt-3">
-              {files.map((file, index) => (
-                <div key={index} className="flex items-center justify-between bg-white/5 rounded-lg px-3 py-2 min-h-[48px]">
+              {files.map(({ id, file }) => (
+                <div key={id} className="flex items-center justify-between bg-white/5 rounded-lg px-3 py-2 min-h-[48px]">
                   <span className="text-xs text-white/70 truncate max-w-[200px] sm:max-w-[300px]">
                     {file.name}
                   </span>
                   <button
                     suppressHydrationWarning
                     type="button"
-                    onClick={() => removeFile(index)}
+                    onClick={() => removeFile(id)}
                     className="text-xs text-red-400 hover:text-red-300 min-h-[48px] px-2 flex items-center justify-center"
                   >
                     Remove

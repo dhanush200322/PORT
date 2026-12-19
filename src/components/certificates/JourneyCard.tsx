@@ -2,8 +2,34 @@
 
 import { motion } from "framer-motion";
 import { CertificateItem } from "./CertificateData";
-import { ArrowRight, CheckCircle2, ShieldCheck, Clock, Calendar, Sparkles, Award } from "lucide-react";
-import * as LucideIcons from "lucide-react";
+import {
+  ArrowRight,
+  Award,
+  Briefcase,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Code2,
+  Coffee,
+  Cpu,
+  Database,
+  FileText,
+  Globe,
+  Lightbulb,
+  Sparkles,
+  type LucideIcon,
+} from "lucide-react";
+
+const CERTIFICATE_ICONS: Record<string, LucideIcon> = {
+  Globe,
+  Briefcase,
+  Cpu,
+  Code2,
+  Coffee,
+  Database,
+  Lightbulb,
+  FileText,
+};
 
 interface JourneyCardProps {
   certificate: CertificateItem;
@@ -12,12 +38,20 @@ interface JourneyCardProps {
 }
 
 export default function JourneyCard({ certificate, onClick, onHoverStateChange }: JourneyCardProps) {
-  const IconComponent = (LucideIcons as any)[certificate.logoIcon] || LucideIcons.FileText;
+  const IconComponent = CERTIFICATE_ICONS[certificate.logoIcon] ?? FileText;
   const isInternship = certificate.categoryType === "internship";
 
   return (
     <motion.div
+      role="button"
+      tabIndex={0}
       onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick();
+        }
+      }}
       onMouseEnter={() => onHoverStateChange?.(true)}
       onMouseLeave={() => onHoverStateChange?.(false)}
       whileHover={{ y: -6, scale: 1.01 }}
@@ -25,7 +59,7 @@ export default function JourneyCard({ certificate, onClick, onHoverStateChange }
       className={`
         group relative flex flex-col justify-between overflow-hidden cursor-pointer
         bg-white/[0.02] backdrop-blur-2xl border rounded-3xl p-6 md:p-8
-        shadow-[0_8px_32px_rgba(0,0,0,0.25)] transition-all duration-500
+        shadow-[0_8px_32px_rgba(0,0,0,0.25)] transition-all duration-500 focus:outline-none focus:ring-2 focus:ring-primary
         ${isInternship 
           ? "border-cyan-500/20 hover:border-cyan-400/50 hover:bg-cyan-500/[0.03] hover:shadow-[0_10px_40px_rgba(6,182,212,0.15)]" 
           : "border-purple-500/20 hover:border-purple-400/50 hover:bg-purple-500/[0.03] hover:shadow-[0_10px_40px_rgba(168,85,247,0.15)]"
@@ -56,15 +90,15 @@ export default function JourneyCard({ certificate, onClick, onHoverStateChange }
           </span>
 
           {/* Issued Date & Duration */}
-          <div className="flex items-center gap-2 text-white/40 text-xs font-mono">
+          <div className="flex items-center gap-2 text-white/80 text-xs font-mono">
             {certificate.duration && (
               <span className="flex items-center gap-1 text-[11px] bg-white/5 px-2 py-0.5 rounded border border-white/5">
-                <Clock className="w-3 h-3 text-white/50" />
+                <Clock className="w-3 h-3 text-white/80" />
                 {certificate.duration}
               </span>
             )}
             <span className="flex items-center gap-1 text-[11px]">
-              <Calendar className="w-3 h-3 text-white/40" />
+              <Calendar className="w-3 h-3 text-white/80" />
               {certificate.issuedDate}
             </span>
           </div>
@@ -116,7 +150,7 @@ export default function JourneyCard({ certificate, onClick, onHoverStateChange }
             </span>
           ))}
           {certificate.skills.length > 4 && (
-            <span className="px-2 py-0.5 rounded-md text-[10px] text-white/40 font-mono">
+            <span className="px-2 py-0.5 rounded-md text-[10px] text-white/75 font-mono">
               +{certificate.skills.length - 4}
             </span>
           )}
@@ -132,7 +166,7 @@ export default function JourneyCard({ certificate, onClick, onHoverStateChange }
           </span>
 
           {certificate.credentialId && (
-            <span className="hidden sm:inline-flex text-[10px] font-mono text-white/40 bg-white/5 px-2 py-0.5 rounded border border-white/5">
+            <span className="hidden sm:inline-flex text-[10px] font-mono text-white/75 bg-white/5 px-2 py-0.5 rounded border border-white/5">
               ID: {certificate.credentialId}
             </span>
           )}

@@ -14,7 +14,7 @@ const Footer = dynamic(() => import("@/components/footer/Footer"));
 
 export default function Home() {
   return (
-    <main className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-screen flex-col bg-background">
       <Hero />
       <About />
       <Expertise />
@@ -26,6 +26,6 @@ export default function Home() {
       <Services />
       <Contact />
       <Footer />
-    </main>
+    </div>
   );
 }

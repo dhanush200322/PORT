@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { GitFork, Briefcase, GraduationCap } from "lucide-react";
+import { GitFork } from "lucide-react";
 
 interface JourneyConnectorProps {
   hoveredBranch: "internship" | "course" | null;
@@ -20,7 +20,7 @@ export default function JourneyConnector({ hoveredBranch }: JourneyConnectorProp
         >
           <GitFork className="w-5 h-5 text-white/80" />
         </motion.div>
-        <span className="text-[10px] font-mono uppercase tracking-[0.25em] text-white/40 mt-2">
+        <span className="text-[10px] font-mono uppercase tracking-[0.25em] text-white/70 mt-2">
           Career Journey Branch
         </span>
       </div>
