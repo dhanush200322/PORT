@@ -30,13 +30,48 @@ function CertificateModalInner({
   const [hasError, setHasError] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
   const objectRef = useRef<HTMLObjectElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const rafId = requestAnimationFrame(() => closeBtnRef.current?.focus());
+
+    const handleTrapFocus = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), object[data]'
+        )
+      ).filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
+
+      if (focusable.length === 0) {
+        e.preventDefault();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+
+      if (e.shiftKey) {
+        if (!active || active === first || !dialog.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!active || active === last || !dialog.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleTrapFocus);
     return () => {
       cancelAnimationFrame(rafId);
+      document.removeEventListener("keydown", handleTrapFocus);
       if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
     };
   }, []);
@@ -75,6 +110,7 @@ function CertificateModalInner({
 
   return (
         <div 
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="certificate-modal-title"

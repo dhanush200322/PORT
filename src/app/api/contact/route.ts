@@ -9,6 +9,7 @@ const MAX_ATTACHMENTS = 5;
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 const RATE_LIMIT_MAX_REQUESTS = 5;
 const MAX_RATE_LIMIT_ENTRIES = 1000;
+const RATE_LIMIT_CLEANUP_INTERVAL_MS = 60 * 1000; // Amortize full scans to at most 1/min
 
 const ALLOWED_PURPOSES = [
   "Job Purpose",
@@ -35,9 +36,27 @@ const ALLOWED_MIME_TYPES = new Set([
   "video/quicktime",
 ]);
 
+const EXTENSION_TO_MIME: Record<string, string> = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".pdf": "application/pdf",
+  ".txt": "text/plain",
+  ".doc": "application/msword",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".xls": "application/vnd.ms-excel",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".zip": "application/zip",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".mov": "video/quicktime",
+};
+
 const attachmentSchema = z.object({
   name: z.string().trim().min(1).max(180),
-  type: z.string().trim().min(1).max(120),
+  type: z.string().trim().max(120),
   data: z.string().min(1),
 });
 
@@ -55,6 +74,7 @@ const contactSchema = z.object({
 
 // In-memory rate limiter (bounded; suitable for single-instance/dev deployments)
 const rateLimitStore = new Map<string, number[]>();
+let lastRateLimitCleanupAt = 0;
 
 function getClientIp(req: NextRequest): string {
   const forwarded = req.headers.get("x-forwarded-for");
@@ -66,25 +86,45 @@ function getClientIp(req: NextRequest): string {
   return realIp ? realIp.slice(0, 64) : "unknown";
 }
 
+function pruneExpiredRateLimits(windowStart: number, now: number) {
+  for (const [key, timestamps] of rateLimitStore.entries()) {
+    const recent = timestamps.filter((t) => t > windowStart);
+    if (recent.length === 0) rateLimitStore.delete(key);
+    else rateLimitStore.set(key, recent);
+  }
+  lastRateLimitCleanupAt = now;
+}
+
 function isRateLimited(ip: string, now = Date.now()): boolean {
   const windowStart = now - RATE_LIMIT_WINDOW_MS;
 
-  if (rateLimitStore.size > MAX_RATE_LIMIT_ENTRIES) {
-    for (const [key, timestamps] of rateLimitStore.entries()) {
-      const recent = timestamps.filter((t) => t > windowStart);
-      if (recent.length === 0) rateLimitStore.delete(key);
-      else rateLimitStore.set(key, recent);
+  if (now - lastRateLimitCleanupAt >= RATE_LIMIT_CLEANUP_INTERVAL_MS) {
+    pruneExpiredRateLimits(windowStart, now);
+  }
+
+  const existing = rateLimitStore.get(ip);
+  if (existing) {
+    const recent = existing.filter((t) => t > windowStart);
+    if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
+      rateLimitStore.set(ip, recent);
+      return true;
+    }
+    recent.push(now);
+    rateLimitStore.set(ip, recent);
+    return false;
+  }
+
+  // Enforce hard capacity even when all tracked entries are still active
+  if (rateLimitStore.size >= MAX_RATE_LIMIT_ENTRIES) {
+    pruneExpiredRateLimits(windowStart, now);
+    while (rateLimitStore.size >= MAX_RATE_LIMIT_ENTRIES) {
+      const oldestKey = rateLimitStore.keys().next().value;
+      if (oldestKey === undefined) break;
+      rateLimitStore.delete(oldestKey);
     }
   }
 
-  const timestamps = (rateLimitStore.get(ip) ?? []).filter((t) => t > windowStart);
-  if (timestamps.length >= RATE_LIMIT_MAX_REQUESTS) {
-    rateLimitStore.set(ip, timestamps);
-    return true;
-  }
-
-  timestamps.push(now);
-  rateLimitStore.set(ip, timestamps);
+  rateLimitStore.set(ip, [now]);
   return false;
 }
 
@@ -107,6 +147,120 @@ function sanitizeFilename(name: string): string {
   return (cleaned || "attachment").slice(0, 120);
 }
 
+function getFileExtension(filename: string): string {
+  const dot = filename.lastIndexOf(".");
+  if (dot < 0) return "";
+  return filename.slice(dot).toLowerCase().trim();
+}
+
+function isLikelyPlainText(buffer: Buffer): boolean {
+  const sample = buffer.subarray(0, Math.min(buffer.length, 4096));
+  for (let i = 0; i < sample.length; i++) {
+    const byte = sample[i];
+    // Reject null bytes and non-whitespace ASCII control characters
+    if (byte === 0 || (byte < 0x20 && byte !== 0x09 && byte !== 0x0a && byte !== 0x0d)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function detectCanonicalMime(buffer: Buffer, filename: string): string | null {
+  if (buffer.length >= 8) {
+    if (
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47 &&
+      buffer[4] === 0x0d &&
+      buffer[5] === 0x0a &&
+      buffer[6] === 0x1a &&
+      buffer[7] === 0x0a
+    ) {
+      return "image/png";
+    }
+  }
+
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return "image/jpeg";
+  }
+
+  if (buffer.length >= 6) {
+    const gifHeader = buffer.subarray(0, 6).toString("ascii");
+    if (gifHeader === "GIF87a" || gifHeader === "GIF89a") {
+      return "image/gif";
+    }
+  }
+
+  if (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+    buffer.subarray(8, 12).toString("ascii") === "WEBP"
+  ) {
+    return "image/webp";
+  }
+
+  if (buffer.length >= 5 && buffer.subarray(0, 5).toString("ascii") === "%PDF-") {
+    return "application/pdf";
+  }
+
+  const ext = getFileExtension(filename);
+
+  if (
+    buffer.length >= 4 &&
+    buffer[0] === 0x50 &&
+    buffer[1] === 0x4b &&
+    ((buffer[2] === 0x03 && buffer[3] === 0x04) ||
+      (buffer[2] === 0x05 && buffer[3] === 0x06) ||
+      (buffer[2] === 0x07 && buffer[3] === 0x08))
+  ) {
+    if (ext === ".docx") {
+      return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    }
+    if (ext === ".xlsx") {
+      return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    }
+    return "application/zip";
+  }
+
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0xd0 &&
+    buffer[1] === 0xcf &&
+    buffer[2] === 0x11 &&
+    buffer[3] === 0xe0 &&
+    buffer[4] === 0xa1 &&
+    buffer[5] === 0xb1 &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0xe1
+  ) {
+    if (ext === ".xls") return "application/vnd.ms-excel";
+    if (ext === ".doc") return "application/msword";
+    return null;
+  }
+
+  if (
+    buffer.length >= 4 &&
+    buffer[0] === 0x1a &&
+    buffer[1] === 0x45 &&
+    buffer[2] === 0xdf &&
+    buffer[3] === 0xa3
+  ) {
+    return "video/webm";
+  }
+
+  if (buffer.length >= 12 && buffer.subarray(4, 8).toString("ascii") === "ftyp") {
+    const brand = buffer.subarray(8, 12).toString("ascii");
+    return brand === "qt  " ? "video/quicktime" : "video/mp4";
+  }
+
+  if (ext === ".txt" && isLikelyPlainText(buffer)) {
+    return "text/plain";
+  }
+
+  return null;
+}
+
 function getValidatedAttachments(
   rawAttachments: z.infer<typeof attachmentSchema>[]
 ):
@@ -117,15 +271,17 @@ function getValidatedAttachments(
 
   for (const file of rawAttachments) {
     const normalizedType = file.type.toLowerCase().trim();
-    if (!ALLOWED_MIME_TYPES.has(normalizedType)) {
+    const hasDeclaredType = normalizedType.length > 0;
+
+    if (hasDeclaredType && !ALLOWED_MIME_TYPES.has(normalizedType)) {
       return {
         ok: false,
-        error: `Unsupported file type: ${normalizedType || "unknown"}.`,
+        error: `Unsupported file type: ${normalizedType}.`,
         status: 400,
       };
     }
 
-    const match = /^data:([^;,]+);base64,([A-Za-z0-9+/=\s]+)$/.exec(file.data);
+    const match = /^data:([^;,]*);base64,([A-Za-z0-9+/=\s]+)$/.exec(file.data);
     if (!match) {
       return {
         ok: false,
@@ -135,12 +291,23 @@ function getValidatedAttachments(
     }
 
     const dataMime = match[1].toLowerCase().trim();
-    if (dataMime !== normalizedType) {
-      return {
-        ok: false,
-        error: "Attachment MIME type mismatch.",
-        status: 400,
-      };
+    if (hasDeclaredType) {
+      if (dataMime !== normalizedType) {
+        return {
+          ok: false,
+          error: "Attachment MIME type mismatch.",
+          status: 400,
+        };
+      }
+    } else {
+      const extMime = EXTENSION_TO_MIME[getFileExtension(file.name)];
+      if (!extMime || (dataMime !== "" && dataMime !== "application/octet-stream")) {
+        return {
+          ok: false,
+          error: "Unsupported or mismatched file type.",
+          status: 400,
+        };
+      }
     }
 
     const base64Body = match[2].replace(/\s+/g, "");
@@ -151,6 +318,31 @@ function getValidatedAttachments(
         error: "Attachment cannot be empty.",
         status: 400,
       };
+    }
+
+    const detectedMime = detectCanonicalMime(buffer, file.name);
+    if (!detectedMime || !ALLOWED_MIME_TYPES.has(detectedMime)) {
+      return {
+        ok: false,
+        error: "Attachment content does not match a supported file format.",
+        status: 400,
+      };
+    }
+
+    if (hasDeclaredType && detectedMime !== normalizedType) {
+      const isZipOoxmlMatch =
+        normalizedType === "application/zip" &&
+        (detectedMime ===
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+          detectedMime ===
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      if (!isZipOoxmlMatch) {
+        return {
+          ok: false,
+          error: "Attachment content does not match declared MIME type.",
+          status: 400,
+        };
+      }
     }
 
     totalBytes += buffer.length;
@@ -165,7 +357,7 @@ function getValidatedAttachments(
     parsed.push({
       filename: sanitizeFilename(file.name),
       content: buffer,
-      contentType: normalizedType,
+      contentType: detectedMime,
     });
   }
 

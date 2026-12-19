@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import { Send, Upload, Loader2, Sparkles } from "lucide-react";
@@ -50,6 +50,32 @@ const ALLOWED_MIME_TYPES = new Set([
   "video/quicktime",
 ]);
 
+const MAX_FILENAME_LENGTH = 180;
+
+const ALLOWED_FILE_EXTENSIONS = new Set([
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".webp",
+  ".gif",
+  ".pdf",
+  ".txt",
+  ".doc",
+  ".docx",
+  ".xls",
+  ".xlsx",
+  ".zip",
+  ".mp4",
+  ".webm",
+  ".mov",
+]);
+
+function hasAllowedExtension(filename: string): boolean {
+  const dot = filename.lastIndexOf(".");
+  if (dot < 0) return false;
+  return ALLOWED_FILE_EXTENSIONS.has(filename.slice(dot).toLowerCase().trim());
+}
+
 type AttachmentItem = { id: string; file: File };
 
 export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => void }) {
@@ -70,6 +96,28 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
   const [isUploading, setIsUploading] = useState(false);
   const [shouldLoadPhoneInput, setShouldLoadPhoneInput] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const pendingFocusIdRef = useRef<"contact-phone" | "contact-whatsapp" | null>(null);
+
+  const handlePhoneFieldReady = useCallback((id: "contact-phone" | "contact-whatsapp") => {
+    if (pendingFocusIdRef.current !== id) return;
+    pendingFocusIdRef.current = null;
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body && active.id !== id) return;
+      const target = document.getElementById(id);
+      if (target instanceof HTMLElement) {
+        target.focus();
+      }
+    });
+  }, []);
+
+  const handlePhoneReady = useCallback(() => handlePhoneFieldReady("contact-phone"), [handlePhoneFieldReady]);
+  const handleWhatsappReady = useCallback(() => handlePhoneFieldReady("contact-whatsapp"), [handlePhoneFieldReady]);
+
+  const requestPhoneUpgrade = (id?: "contact-phone" | "contact-whatsapp") => {
+    if (id) pendingFocusIdRef.current = id;
+    setShouldLoadPhoneInput(true);
+  };
 
   useEffect(() => {
     if (shouldLoadPhoneInput) return;
@@ -99,9 +147,26 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
     // Reset input value so re-selecting a previously removed file fires onChange again
     input.value = "";
 
-    const unsupported = selectedFiles.find(
-      (f) => !ALLOWED_MIME_TYPES.has(f.type.toLowerCase().trim())
-    );
+    const emptyFile = selectedFiles.find((f) => f.size === 0);
+    if (emptyFile) {
+      setError(`File "${emptyFile.name}" is empty. Please select a non-empty file.`);
+      return;
+    }
+
+    const invalidNameFile = selectedFiles.find((f) => {
+      const trimmedLen = f.name.trim().length;
+      return trimmedLen === 0 || trimmedLen > MAX_FILENAME_LENGTH;
+    });
+    if (invalidNameFile) {
+      setError(`Filename "${invalidNameFile.name.slice(0, 60)}" must be between 1 and ${MAX_FILENAME_LENGTH} characters.`);
+      return;
+    }
+
+    const unsupported = selectedFiles.find((f) => {
+      const mime = f.type.toLowerCase().trim();
+      if (mime) return !ALLOWED_MIME_TYPES.has(mime);
+      return !hasAllowedExtension(f.name);
+    });
     if (unsupported) {
       setError(`Unsupported file type (${unsupported.name}). Please attach images, documents, ZIP, or MP4/WebM/MOV videos.`);
       return;
@@ -263,6 +328,7 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
                   id="contact-phone"
                   value={formData.phone}
                   onChange={(nextValue) => setFormData(prev => ({ ...prev, phone: nextValue }))}
+                  onReady={handlePhoneReady}
                   className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 min-h-[48px] text-white focus-within:border-primary/50 focus-within:bg-white/10 transition-all phone-input-container"
                 />
               ) : (
@@ -270,10 +336,10 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
                   id="contact-phone"
                   type="tel"
                   value={formData.phone}
-                  onFocus={() => setShouldLoadPhoneInput(true)}
-                  onClick={() => setShouldLoadPhoneInput(true)}
+                  onFocus={() => requestPhoneUpgrade("contact-phone")}
+                  onClick={() => requestPhoneUpgrade("contact-phone")}
                   onChange={(e) => {
-                    setShouldLoadPhoneInput(true);
+                    requestPhoneUpgrade("contact-phone");
                     setFormData(prev => ({ ...prev, phone: e.target.value }));
                   }}
                   placeholder="+91"
@@ -301,7 +367,12 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
                   <LazyPhoneField
                     id="contact-whatsapp"
                     value={whatsappSameAsPhone ? formData.phone : formData.whatsapp}
-                    onChange={(nextValue) => setFormData(prev => ({ ...prev, whatsapp: nextValue }))}
+                    disabled={whatsappSameAsPhone}
+                    onReady={handleWhatsappReady}
+                    onChange={(nextValue) => {
+                      if (whatsappSameAsPhone) return;
+                      setFormData(prev => ({ ...prev, whatsapp: nextValue }));
+                    }}
                     className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 min-h-[48px] text-white focus-within:border-primary/50 focus-within:bg-white/10 transition-all phone-input-container"
                   />
                 </div>
@@ -311,10 +382,15 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
                   type="tel"
                   value={whatsappSameAsPhone ? formData.phone : formData.whatsapp}
                   disabled={whatsappSameAsPhone}
-                  onFocus={() => setShouldLoadPhoneInput(true)}
-                  onClick={() => setShouldLoadPhoneInput(true)}
+                  onFocus={() => {
+                    if (!whatsappSameAsPhone) requestPhoneUpgrade("contact-whatsapp");
+                  }}
+                  onClick={() => {
+                    if (!whatsappSameAsPhone) requestPhoneUpgrade("contact-whatsapp");
+                  }}
                   onChange={(e) => {
-                    setShouldLoadPhoneInput(true);
+                    if (whatsappSameAsPhone) return;
+                    requestPhoneUpgrade("contact-whatsapp");
                     setFormData(prev => ({ ...prev, whatsapp: e.target.value }));
                   }}
                   placeholder="+91"
