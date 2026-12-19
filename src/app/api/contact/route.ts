@@ -165,7 +165,90 @@ function isLikelyPlainText(buffer: Buffer): boolean {
   return true;
 }
 
-function detectCanonicalMime(buffer: Buffer, filename: string): string | null {
+const QUICKTIME_CHILD_ATOMS = new Set([
+  "mvhd",
+  "trak",
+  "udta",
+  "meta",
+  "cmov",
+  "iods",
+  "free",
+  "skip",
+  "wide",
+  "uuid",
+]);
+
+const QUICKTIME_TOP_LEVEL_ATOMS = new Set(["moov", "mdat", "free", "skip", "wide", "uuid"]);
+
+function readAtomHeader(
+  buffer: Buffer,
+  offset: number
+): { type: string; headerSize: number; nextOffset: number } | null {
+  if (offset < 0 || offset + 8 > buffer.length) return null;
+
+  const size32 = buffer.readUInt32BE(offset);
+  const type = buffer.subarray(offset + 4, offset + 8).toString("ascii");
+
+  if (size32 === 0) {
+    return { type, headerSize: 8, nextOffset: buffer.length };
+  }
+
+  if (size32 === 1) {
+    if (offset + 16 > buffer.length) return null;
+    const size64 = buffer.readBigUInt64BE(offset + 8);
+    if (size64 < BigInt(16)) return null;
+    const remaining = BigInt(buffer.length - offset);
+    if (size64 > remaining) return null;
+    return { type, headerSize: 16, nextOffset: offset + Number(size64) };
+  }
+
+  if (size32 < 8 || offset + size32 > buffer.length) return null;
+  return { type, headerSize: 8, nextOffset: offset + size32 };
+}
+
+function isValidQuickTimeWithoutFtyp(buffer: Buffer): boolean {
+  const first = readAtomHeader(buffer, 0);
+  if (!first || (first.type !== "moov" && first.type !== "mdat")) {
+    return false;
+  }
+
+  if (first.type === "moov") {
+    const child = readAtomHeader(buffer, first.headerSize);
+    if (!child || child.nextOffset > first.nextOffset || !QUICKTIME_CHILD_ATOMS.has(child.type)) {
+      return false;
+    }
+  }
+
+  let offset = first.nextOffset;
+  let atomCount = 1;
+  let sawMoov = first.type === "moov";
+  const MAX_ATOMS_TO_INSPECT = 8;
+
+  while (offset < buffer.length && atomCount < MAX_ATOMS_TO_INSPECT) {
+    const atom = readAtomHeader(buffer, offset);
+    if (!atom || !QUICKTIME_TOP_LEVEL_ATOMS.has(atom.type)) {
+      return false;
+    }
+    if (atom.type === "moov") {
+      const child = readAtomHeader(buffer, offset + atom.headerSize);
+      if (!child || child.nextOffset > atom.nextOffset || !QUICKTIME_CHILD_ATOMS.has(child.type)) {
+        return false;
+      }
+      sawMoov = true;
+    }
+    offset = atom.nextOffset;
+    atomCount++;
+  }
+
+  // If the first atom was mdat and there are trailing bytes, require a valid moov atom within the bounded scan
+  if (first.type === "mdat" && first.nextOffset < buffer.length && !sawMoov) {
+    return false;
+  }
+
+  return offset === buffer.length || atomCount === MAX_ATOMS_TO_INSPECT;
+}
+
+function detectCanonicalMime(buffer: Buffer, filename: string, declaredMime = ""): string | null {
   if (buffer.length >= 8) {
     if (
       buffer[0] === 0x89 &&
@@ -254,7 +337,14 @@ function detectCanonicalMime(buffer: Buffer, filename: string): string | null {
     return brand === "qt  " ? "video/quicktime" : "video/mp4";
   }
 
-  if (ext === ".txt" && isLikelyPlainText(buffer)) {
+  if (isValidQuickTimeWithoutFtyp(buffer)) {
+    return "video/quicktime";
+  }
+
+  if (
+    (declaredMime === "text/plain" || (!declaredMime && ext === ".txt")) &&
+    isLikelyPlainText(buffer)
+  ) {
     return "text/plain";
   }
 
@@ -320,7 +410,7 @@ function getValidatedAttachments(
       };
     }
 
-    const detectedMime = detectCanonicalMime(buffer, file.name);
+    const detectedMime = detectCanonicalMime(buffer, file.name, normalizedType);
     if (!detectedMime || !ALLOWED_MIME_TYPES.has(detectedMime)) {
       return {
         ok: false,
