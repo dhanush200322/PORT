@@ -37,7 +37,7 @@ export default function GhlCTA() {
               className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#D946EF] text-white font-bold text-xs uppercase tracking-widest hover:scale-105 transition-all shadow-[0_0_25px_rgba(124,58,237,0.3)] flex items-center justify-center gap-2"
             >
               <MessageSquare className="w-4 h-4" />
-              <span>Let's Work Together</span>
+              <span>Let&apos;s Work Together</span>
             </a>
 
             <a 

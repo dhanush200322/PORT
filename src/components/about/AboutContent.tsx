@@ -60,7 +60,7 @@ export default function AboutContent() {
       <div className="flex-1 space-y-8">
         <motion.div variants={itemVariants} className="space-y-2">
           <h2 className="text-3xl md:text-4xl font-bold tracking-tighter text-white">
-            Hi, I'm Dhanush AV.
+            Hi, I&apos;m Dhanush AV.
           </h2>
           <p className="text-[var(--text-body)] font-medium text-primary">
             Full Stack Developer & AI Automation Engineer
@@ -97,7 +97,7 @@ export default function AboutContent() {
 
         <motion.div variants={itemVariants} className="mt-12 lg:mt-0 p-8 rounded-3xl bg-gradient-to-br from-white/[0.05] to-transparent border border-white/5 backdrop-blur-sm">
           <h3 className="text-xl font-medium text-white mb-6">
-            Let's build something meaningful together.
+            Let&apos;s build something meaningful together.
           </h3>
           <div className="flex flex-col sm:flex-row gap-4">
             <a
@@ -113,7 +113,7 @@ export default function AboutContent() {
               href="#contact"
               className="flex items-center justify-center gap-2 px-6 py-3 rounded-full text-sm font-medium bg-white/5 border border-white/10 text-white hover:bg-white/10 hover:border-white/20 transition-all"
             >
-              Let's Connect <ArrowRight className="w-4 h-4" />
+              Let&apos;s Connect <ArrowRight className="w-4 h-4" />
             </a>
           </div>
         </motion.div>

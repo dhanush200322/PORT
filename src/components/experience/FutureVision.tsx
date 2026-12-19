@@ -5,7 +5,7 @@ import { FUTURE_VISION } from "./ExperienceData";
 export default function FutureVision() {
   return (
     <div className="flex flex-col justify-center items-start w-[450px] md:w-[600px] h-full shrink-0 px-8">
-      <div className="w-full relative bg-primary/10 border border-primary/20 rounded-3xl p-8 md:p-12 overflow-hidden shadow-[0_0_50px_rgba(var(--primary),0.1)]">
+      <div className="w-full relative bg-primary/10 border border-primary/20 rounded-3xl p-8 md:p-12 overflow-hidden shadow-[0_0_50px_rgba(79,140,255,0.1)]">
         {/* Glow behind */}
         <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-transparent to-transparent opacity-50 blur-3xl" />
         

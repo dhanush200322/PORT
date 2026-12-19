@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import Image from "next/image";
 import { useLenis } from "lenis/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CertificateItem } from "./CertificateData";
 import { 
   X, Download, Eye, CheckCircle2, ZoomIn, ZoomOut, RotateCcw, 
-  Share2, ShieldCheck, FileText, Loader2, AlertCircle, Sparkles 
+  Share2, FileText, Loader2, AlertCircle, Sparkles 
 } from "lucide-react";
 
 interface CertificateModalProps {
@@ -15,63 +16,73 @@ interface CertificateModalProps {
   onClose: () => void;
 }
 
-export default function CertificateModal({ certificate, onClose }: CertificateModalProps) {
-  const lenis = useLenis();
-  const [mounted, setMounted] = useState(false);
+const subscribeNoop = () => () => {};
+
+function CertificateModalInner({
+  certificate,
+  onClose,
+}: {
+  certificate: CertificateItem;
+  onClose: () => void;
+}) {
   const [zoomLevel, setZoomLevel] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
   const objectRef = useRef<HTMLObjectElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    setMounted(true);
+    const rafId = requestAnimationFrame(() => closeBtnRef.current?.focus());
+
+    const handleTrapFocus = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), object[data]'
+        )
+      ).filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
+
+      if (focusable.length === 0) {
+        e.preventDefault();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+
+      if (e.shiftKey) {
+        if (!active || active === first || !dialog.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!active || active === last || !dialog.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleTrapFocus);
+    return () => {
+      cancelAnimationFrame(rafId);
+      document.removeEventListener("keydown", handleTrapFocus);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+    };
   }, []);
 
-  // Reset state when certificate changes
-  useEffect(() => {
-    if (certificate) {
-      setIsLoading(true);
-      setHasError(false);
-      setZoomLevel(1);
-      setCopiedShare(false);
-    }
-  }, [certificate]);
-
-  // Close on ESC key
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleEsc);
-    return () => window.removeEventListener("keydown", handleEsc);
-  }, [onClose]);
-
-  // Prevent background scrolling
-  useEffect(() => {
-    if (certificate) {
-      document.body.style.overflow = 'hidden';
-      lenis?.stop();
-    } else {
-      document.body.style.overflow = 'unset';
-      lenis?.start();
-    }
-    return () => { 
-      document.body.style.overflow = 'unset'; 
-      lenis?.start();
-    };
-  }, [certificate, lenis]);
-
-  if (!mounted) return null;
-
-  const isPdf = certificate?.pdfPath.toLowerCase().endsWith('.pdf');
+  const isPdf = certificate.pdfPath.toLowerCase().endsWith(".pdf");
 
   const handleZoomIn = () => setZoomLevel((prev) => Math.min(prev + 0.25, 2));
   const handleZoomOut = () => setZoomLevel((prev) => Math.max(prev - 0.25, 0.75));
   const handleResetZoom = () => setZoomLevel(1);
 
   const handleShare = async () => {
-    if (!certificate) return;
     const shareData = {
       title: certificate.title,
       text: `Check out ${certificate.title} issued by ${certificate.organization}!`,
@@ -81,20 +92,25 @@ export default function CertificateModal({ certificate, onClose }: CertificateMo
     if (navigator.share) {
       try {
         await navigator.share(shareData);
-      } catch (err) {
-        // Fallback to clipboard copy if user cancels or share API fails
+        return;
+      } catch {
+        // Fallback to clipboard copy if share is cancelled or unavailable
       }
-    } else {
+    }
+
+    try {
       await navigator.clipboard.writeText(window.location.href);
       setCopiedShare(true);
-      setTimeout(() => setCopiedShare(false), 2500);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => setCopiedShare(false), 2500);
+    } catch {
+      setCopiedShare(false);
     }
   };
 
-  return createPortal(
-    <AnimatePresence>
-      {certificate && (
+  return (
         <div 
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="certificate-modal-title"
@@ -123,9 +139,11 @@ export default function CertificateModal({ certificate, onClose }: CertificateMo
           >
             {/* Top Close Button (Mobile & Desktop Header) */}
             <button
+              ref={closeBtnRef}
+              type="button"
               onClick={onClose}
               aria-label="Close certificate modal"
-              className="absolute top-4 right-4 z-50 w-10 h-10 flex items-center justify-center rounded-full bg-white/10 border border-white/20 text-white/70 hover:bg-red-500/20 hover:text-white hover:border-red-500/40 transition-all duration-300 shadow-lg"
+              className="absolute top-4 right-4 z-50 w-10 h-10 flex items-center justify-center rounded-full bg-white/10 border border-white/20 text-white/70 hover:bg-red-500/20 hover:text-white hover:border-red-500/40 transition-all duration-300 shadow-lg focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <X className="w-5 h-5" />
             </button>
@@ -218,23 +236,25 @@ export default function CertificateModal({ certificate, onClose }: CertificateMo
                           href={certificate.pdfPath}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-4 py-2 bg-primary text-primary-foreground text-xs font-bold rounded-lg shadow-lg hover:bg-primary/90 transition-colors"
+                          className="px-4 py-2 bg-primary text-white text-xs font-bold rounded-lg shadow-lg hover:bg-primary/90 transition-colors"
                         >
                           Open PDF in New Tab
                         </a>
                       </div>
                     </object>
                   ) : (
-                    <img
+                    <Image
                       src={certificate.imagePath || certificate.pdfPath}
                       alt={certificate.title}
-                      loading="lazy"
+                      width={2613}
+                      height={3481}
+                      sizes="(max-width: 768px) 95vw, 55vw"
                       onLoad={() => setIsLoading(false)}
                       onError={() => {
                         setIsLoading(false);
                         setHasError(true);
                       }}
-                      className="max-w-full max-h-full object-contain rounded-xl border border-white/15 shadow-2xl hover:scale-[1.01] transition-transform duration-500"
+                      className="max-w-full max-h-full w-auto h-auto object-contain rounded-xl border border-white/15 shadow-2xl hover:scale-[1.01] transition-transform duration-500"
                     />
                   )}
                 </div>
@@ -250,7 +270,7 @@ export default function CertificateModal({ certificate, onClose }: CertificateMo
                     <a
                       href={certificate.pdfPath}
                       download
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 transition-colors shadow-lg"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white font-bold text-xs hover:bg-primary/90 transition-colors shadow-lg"
                     >
                       <Download className="w-4 h-4" />
                       Download Certificate
@@ -358,7 +378,7 @@ export default function CertificateModal({ certificate, onClose }: CertificateMo
                    href={certificate.pdfPath}
                    target="_blank"
                    rel="noopener noreferrer"
-                   className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 transition-all duration-300 shadow-[0_4px_20px_rgba(255,255,255,0.15)] active:scale-95"
+                   className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-primary text-white font-bold text-xs hover:bg-primary/90 transition-all duration-300 shadow-[0_4px_20px_rgba(255,255,255,0.15)] active:scale-95"
                  >
                    <Eye className="w-4 h-4" />
                    View Full Size
@@ -389,6 +409,48 @@ export default function CertificateModal({ certificate, onClose }: CertificateMo
 
           </motion.div>
         </div>
+  );
+}
+
+export default function CertificateModal({ certificate, onClose }: CertificateModalProps) {
+  const lenis = useLenis();
+  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
+
+  // Close on ESC key
+  useEffect(() => {
+    if (!certificate) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [certificate, onClose]);
+
+  // Prevent background scrolling & restore focus when closed
+  useEffect(() => {
+    if (!certificate) return;
+    lastFocusedRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    lenis?.stop();
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      lenis?.start();
+      lastFocusedRef.current?.focus();
+    };
+  }, [certificate, lenis]);
+
+  if (!mounted) return null;
+
+  return createPortal(
+    <AnimatePresence>
+      {certificate && (
+        <CertificateModalInner
+          key={certificate.id}
+          certificate={certificate}
+          onClose={onClose}
+        />
       )}
     </AnimatePresence>,
     document.body

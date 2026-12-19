@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Database, Workflow, Cpu, Webhook, ArrowRightLeft, Layers, ShieldCheck } from "lucide-react";
+import { Database, Workflow, Cpu, Webhook, Layers, ShieldCheck } from "lucide-react";
 
 const PILLARS = [
   {

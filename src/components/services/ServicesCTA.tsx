@@ -40,10 +40,10 @@ export default function ServicesCTA() {
 
         <div className="relative z-10 flex flex-col items-center">
           <h2 className="text-3xl md:text-5xl lg:text-6xl font-bold text-white tracking-tight mb-6 max-w-3xl leading-[1.1]">
-            Let's Build Something Exceptional Together
+            Let&apos;s Build Something Exceptional Together
           </h2>
           <p className="text-[var(--text-body)] text-white/60 mb-8 max-w-2xl font-light leading-relaxed">
-            Whether you're launching a startup, automating a business, or building your next digital product, I'm ready to turn your ideas into reality.
+            Whether you&apos;re launching a startup, automating a business, or building your next digital product, I&apos;m ready to turn your ideas into reality.
           </p>
 
           <div className="flex flex-col items-center gap-4 mb-12">
@@ -60,7 +60,7 @@ export default function ServicesCTA() {
               href="#contact" 
               className="w-full sm:w-auto px-10 py-5 rounded-full bg-white text-black font-bold text-sm uppercase tracking-widest hover:bg-white/90 hover:scale-105 transition-all shadow-[0_0_30px_rgba(255,255,255,0.2)]"
             >
-              Let's Talk
+              Let&apos;s Talk
             </a>
             <a 
               href="/resume.pdf" 

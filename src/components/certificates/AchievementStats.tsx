@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useEffect, useState } from "react";
-import { motion, useInView, useSpring } from "framer-motion";
+import { useInView, useSpring } from "framer-motion";
 
 interface StatItemProps {
   finalValue: number;

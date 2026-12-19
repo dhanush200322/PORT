@@ -2,8 +2,33 @@
 
 import { motion } from "framer-motion";
 import { CertificateItem } from "./CertificateData";
-import { Award, ArrowRight, CheckCircle2, ShieldCheck, Clock } from "lucide-react";
-import * as LucideIcons from "lucide-react";
+import {
+  Award,
+  ArrowRight,
+  Briefcase,
+  CheckCircle2,
+  Clock,
+  Code2,
+  Coffee,
+  Cpu,
+  Database,
+  FileText,
+  Globe,
+  Lightbulb,
+  ShieldCheck,
+  type LucideIcon,
+} from "lucide-react";
+
+const CERTIFICATE_ICONS: Record<string, LucideIcon> = {
+  Globe,
+  Briefcase,
+  Cpu,
+  Code2,
+  Coffee,
+  Database,
+  Lightbulb,
+  FileText,
+};
 
 interface CertificateCardProps {
   certificate: CertificateItem;
@@ -11,11 +36,20 @@ interface CertificateCardProps {
 }
 
 export default function CertificateCard({ certificate, onClick }: CertificateCardProps) {
-  const IconComponent = (LucideIcons as any)[certificate.logoIcon] || LucideIcons.FileText;
+  const IconComponent = CERTIFICATE_ICONS[certificate.logoIcon] ?? FileText;
 
   return (
     <motion.div
+      role="button"
+      tabIndex={0}
       onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick();
+        }
+      }}
       whileHover={{ y: -6 }}
       className={`
         group relative flex flex-col justify-between overflow-hidden cursor-pointer

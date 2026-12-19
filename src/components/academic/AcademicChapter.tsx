@@ -78,7 +78,7 @@ export default function AcademicChapter({ chapter }: AcademicChapterProps) {
                    <div 
                      key={i} 
                      className={`h-1.5 w-5 rounded-sm transition-all duration-500 ${
-                       i < chapter.knowledgeGrowth ? 'bg-primary shadow-[0_0_10px_rgba(var(--primary),0.5)]' : 'bg-white/10'
+                       i < chapter.knowledgeGrowth ? 'bg-primary shadow-[0_0_10px_rgba(79,140,255,0.5)]' : 'bg-white/10'
                      }`} 
                    />
                  ))}

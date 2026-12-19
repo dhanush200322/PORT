@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useLenis } from "lenis/react";
 import { Project } from "./ProjectData";
@@ -31,35 +31,39 @@ const GithubIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
+const subscribeNoop = () => () => {};
+
 export default function ProjectModal({ project, onClose }: ProjectModalProps) {
   const lenis = useLenis();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-  
   // Close on Escape key
   useEffect(() => {
+    if (!project) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  }, [project, onClose]);
 
-  // Lock body scroll and stop Lenis when open
+  // Lock body scroll, stop Lenis, and manage focus only while modal is open
   useEffect(() => {
-    if (project) {
-      document.body.style.overflow = "hidden";
-      lenis?.stop();
-    } else {
-      document.body.style.overflow = "unset";
+    if (!project) return;
+    lastFocusedRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    lenis?.stop();
+    const rafId = requestAnimationFrame(() => {
+      closeBtnRef.current?.focus();
+    });
+    return () => {
+      cancelAnimationFrame(rafId);
+      document.body.style.overflow = prevOverflow;
       lenis?.start();
-    }
-    return () => { 
-      document.body.style.overflow = "unset"; 
-      lenis?.start();
+      lastFocusedRef.current?.focus();
     };
   }, [project, lenis]);
 
@@ -81,6 +85,9 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
           {/* Modal Container */}
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-8 pointer-events-none">
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="project-modal-title"
               data-lenis-prevent
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -91,8 +98,11 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
               
               {/* Close Button */}
               <button 
+                ref={closeBtnRef}
+                type="button"
+                aria-label="Close project modal"
                 onClick={onClose}
-                className="absolute top-6 right-6 p-2 rounded-full bg-white/5 border border-white/10 text-white/70 hover:text-white hover:bg-white/10 transition-all z-50"
+                className="absolute top-6 right-6 p-2 rounded-full bg-white/5 border border-white/10 text-white/70 hover:text-white hover:bg-white/10 transition-all z-50 focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -118,11 +128,11 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
                      src={project.imageFallback} 
                      alt={project.title} 
                      fill 
-                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                     sizes="(max-width: 768px) 100vw, 896px"
                      className="object-cover opacity-80"
                    />
                  )}
-                 <h2 className="text-3xl md:text-4xl font-bold text-white z-20 tracking-tighter">{project.title}</h2>
+                 <span aria-hidden="true" className="text-3xl md:text-4xl font-bold text-white z-20 tracking-tighter">{project.title}</span>
               </div>
 
               {/* Content */}
@@ -136,7 +146,7 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
                     </span>
                     <span className="text-sm text-gray-custom">{project.meta.year}</span>
                   </div>
-                  <h2 className="text-3xl md:text-4xl font-bold text-white mb-2 tracking-tight">{project.title}</h2>
+                  <h2 id="project-modal-title" className="text-3xl md:text-4xl font-bold text-white mb-2 tracking-tight">{project.title}</h2>
                   <p className="text-lg text-primary font-medium">{project.category}</p>
                 </div>
 

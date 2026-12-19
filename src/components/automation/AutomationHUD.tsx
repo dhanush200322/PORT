@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { Activity, Cpu, Database, RefreshCw, Workflow } from "lucide-react";
 
 interface AutomationHUDProps {

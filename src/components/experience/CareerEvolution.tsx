@@ -150,12 +150,12 @@ export default function CareerEvolution({ scrollYProgress }: CareerEvolutionProp
       >
         <div className="relative w-[1200px] h-[700px] flex items-center justify-center">
           {/* Large Curved Monitor */}
-          <div className="absolute bottom-24 left-1/2 -translate-x-1/2 w-[800px] h-[400px] border-t-2 border-primary/40 bg-gradient-to-b from-primary/10 to-transparent rounded-[100px_100px_0_0] blur-[1px] shadow-[0_-20px_80px_rgba(var(--primary),0.15)] flex flex-col items-center pt-10">
+          <div className="absolute bottom-24 left-1/2 -translate-x-1/2 w-[800px] h-[400px] border-t-2 border-primary/40 bg-gradient-to-b from-primary/10 to-transparent rounded-[100px_100px_0_0] blur-[1px] shadow-[0_-20px_80px_rgba(79,140,255,0.15)] flex flex-col items-center pt-10">
             {/* Abstract Node Graph */}
             <div className="flex items-center gap-10 opacity-60">
               <div className="w-12 h-12 rounded-full border border-primary/50 bg-primary/20 animate-pulse" />
               <div className="w-32 h-px bg-primary/30" />
-              <div className="w-16 h-16 rounded-full border border-primary/50 bg-primary/30 shadow-[0_0_30px_rgba(var(--primary),0.3)] flex items-center justify-center">
+              <div className="w-16 h-16 rounded-full border border-primary/50 bg-primary/30 shadow-[0_0_30px_rgba(79,140,255,0.3)] flex items-center justify-center">
                  <div className="w-4 h-4 rounded-full bg-primary" />
               </div>
               <div className="w-32 h-px bg-primary/30" />
@@ -167,7 +167,7 @@ export default function CareerEvolution({ scrollYProgress }: CareerEvolutionProp
           <div className="absolute bottom-10 left-1/2 -translate-x-1/2 w-48 h-80 border-t border-white/40 bg-gradient-to-t from-white/40 to-transparent rounded-t-full opacity-90 shadow-[0_0_50px_rgba(255,255,255,0.1)]" />
 
           <div className="absolute top-20 text-center w-full">
-            <span className="px-4 py-1.5 rounded-full border border-primary/40 bg-primary/10 text-primary/70 text-xs tracking-widest uppercase shadow-[0_0_30px_rgba(var(--primary),0.2)]">
+            <span className="px-4 py-1.5 rounded-full border border-primary/40 bg-primary/10 text-primary/70 text-xs tracking-widest uppercase shadow-[0_0_30px_rgba(79,140,255,0.2)]">
               AI & Automation Lab
             </span>
           </div>

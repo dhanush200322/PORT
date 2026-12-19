@@ -67,13 +67,22 @@ export default function ProjectCard({ project, onOpenCaseStudy }: ProjectCardPro
 
   return (
     <motion.div
+      role="button"
+      tabIndex={0}
+      aria-label={`View case study for ${project.title}`}
       variants={cardVariants}
       style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
       onMouseMove={handleMouseMove}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onClick={() => onOpenCaseStudy(project)}
-      className={`group relative flex flex-col h-[400px] md:h-[450px] rounded-3xl overflow-hidden cursor-pointer border border-white/5 bg-white/[0.02] transition-all duration-500 ease-out hover:border-white/10 hover:shadow-[0_20px_40px_rgba(0,0,0,0.5)] ${project.colSpanClasses}`}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpenCaseStudy(project);
+        }
+      }}
+      className={`group relative flex flex-col h-[400px] md:h-[450px] rounded-3xl overflow-hidden cursor-pointer border border-white/5 bg-white/[0.02] transition-all duration-500 ease-out hover:border-white/10 hover:shadow-[0_20px_40px_rgba(0,0,0,0.5)] focus:outline-none focus:ring-2 focus:ring-primary ${project.colSpanClasses}`}
     >
       
       {/* Background Media */}
@@ -105,7 +114,7 @@ export default function ProjectCard({ project, onOpenCaseStudy }: ProjectCardPro
                 ? "(max-width: 768px) 100vw, 50vw"
                 : "(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
             }
-            className={`object-cover object-top transition-all duration-700 ease-out ${isHovered && !project.videoPreview ? "opacity-100 scale-[1.03]" : "opacity-50 scale-100"}`}
+            className={`${project.imageFit === "contain" ? "object-contain p-6" : "object-cover"} ${project.imagePosition || "object-top"} transition-all duration-700 ease-out ${isHovered && !project.videoPreview ? "opacity-100 scale-[1.03]" : "opacity-50 scale-100"}`}
           />
         )}
         
@@ -117,6 +126,7 @@ export default function ProjectCard({ project, onOpenCaseStudy }: ProjectCardPro
             muted
             loop
             playsInline
+            preload="none"
             className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out ${isHovered ? "opacity-100 scale-[1.03]" : "opacity-0 scale-100"}`}
           />
         )}
@@ -143,7 +153,7 @@ export default function ProjectCard({ project, onOpenCaseStudy }: ProjectCardPro
       {/* Content Container (Slides up on hover) */}
       <div className="absolute inset-0 z-10 flex flex-col justify-end p-6 md:p-8" style={{ transform: "translateZ(20px)" }}>
         
-        <div className="transform transition-transform duration-500 ease-[0.16,1,0.3,1] translate-y-8 group-hover:translate-y-0">
+        <div className="transform transition-transform duration-500 ease-[0.16,1,0.3,1] translate-y-0 md:translate-y-8 md:group-hover:translate-y-0">
           
           {/* Context Line */}
           <p className="text-primary text-xs md:text-sm font-medium tracking-wide mb-2 opacity-80 group-hover:opacity-100 transition-opacity duration-300">
@@ -161,7 +171,7 @@ export default function ProjectCard({ project, onOpenCaseStudy }: ProjectCardPro
           </p>
 
           {/* Tech Chips */}
-          <div className="flex flex-wrap gap-2 mb-6 opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100">
+          <div className="flex flex-wrap gap-2 mb-6 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-500 delay-100">
             {project.technologies.slice(0, 4).map((tech, idx) => (
               <span key={idx} className="px-2.5 py-1 rounded-md text-[11px] font-medium bg-white/10 text-white/80 border border-white/5 backdrop-blur-sm">
                 {tech}
@@ -175,7 +185,7 @@ export default function ProjectCard({ project, onOpenCaseStudy }: ProjectCardPro
           </div>
 
           {/* Call to Action Button */}
-          <div className="flex items-center gap-2 text-white font-medium text-sm opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-150">
+          <div className="flex items-center gap-2 text-white font-medium text-sm opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-500 delay-150">
             View Details <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
           </div>
 

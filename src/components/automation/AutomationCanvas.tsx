@@ -12,8 +12,6 @@ import {
   Send,
   CheckCircle2,
   ChevronRight,
-  ArrowRight,
-  Info,
   Sparkles,
   Zap,
 } from "lucide-react";

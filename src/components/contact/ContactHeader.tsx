@@ -51,7 +51,7 @@ export default function ContactHeader() {
         }}
         className="text-[var(--text-body)] font-light text-white/60 leading-relaxed"
       >
-        Whether you're hiring a Full Stack Developer, looking for AI Automation, or planning your next digital product, I'd love to hear about your ideas.
+        Whether you&apos;re hiring a Full Stack Developer, looking for AI Automation, or planning your next digital product, I&apos;d love to hear about your ideas.
       </motion.p>
       
     </div>

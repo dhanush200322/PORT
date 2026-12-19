@@ -2,15 +2,34 @@
 
 import { motion } from "framer-motion";
 import { ServiceItem } from "./ServicesData";
-import { ArrowRight } from "lucide-react";
-import * as LucideIcons from "lucide-react";
+import {
+  ArrowRight,
+  BarChart3,
+  Bot,
+  Cloud,
+  Code2,
+  Globe,
+  Link2,
+  Workflow,
+  type LucideIcon,
+} from "lucide-react";
+
+const SERVICE_ICONS: Record<string, LucideIcon> = {
+  Globe,
+  Bot,
+  Workflow,
+  BarChart3,
+  Cloud,
+  Link2,
+  Code2,
+};
 
 interface ServiceCardProps {
   service: ServiceItem;
 }
 
 export default function ServiceCard({ service }: ServiceCardProps) {
-  const IconComponent = (LucideIcons as any)[service.icon] || LucideIcons.Code2;
+  const IconComponent = SERVICE_ICONS[service.icon] ?? Code2;
 
   return (
     <motion.div

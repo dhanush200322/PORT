@@ -121,7 +121,7 @@ export default function CareerJourney() {
                 key={stage.id} 
                 className={`relative z-10 flex flex-col items-center gap-4 transition-all duration-500 ${activeStage >= idx ? 'opacity-100 scale-110' : 'opacity-40 scale-100'}`}
               >
-                <div className={`w-12 h-12 rounded-full border flex items-center justify-center text-xl backdrop-blur-md transition-colors duration-500 ${activeStage >= idx ? 'bg-primary/20 border-primary text-white shadow-[0_0_20px_rgba(var(--primary),0.3)]' : 'bg-black border-white/20 text-white/50'}`}>
+                <div className={`w-12 h-12 rounded-full border flex items-center justify-center text-xl backdrop-blur-md transition-colors duration-500 ${activeStage >= idx ? 'bg-primary/20 border-primary text-white shadow-[0_0_20px_rgba(79,140,255,0.3)]' : 'bg-black border-white/20 text-white/50'}`}>
                   {stage.icon}
                 </div>
                 <span className={`text-[10px] uppercase tracking-widest font-semibold transition-colors duration-500 ${activeStage >= idx ? 'text-primary' : 'text-white/40'}`}>
@@ -132,7 +132,7 @@ export default function CareerJourney() {
             
             {/* Future Vision Node */}
             <div className={`relative z-10 flex flex-col items-center gap-4 transition-all duration-500 ${activeStage === 4 ? 'opacity-100 scale-110' : 'opacity-40 scale-100'}`}>
-               <div className={`w-12 h-12 rounded-full border flex items-center justify-center text-xl backdrop-blur-md transition-colors duration-500 ${activeStage === 4 ? 'bg-primary/20 border-primary text-white shadow-[0_0_20px_rgba(var(--primary),0.3)]' : 'bg-black border-white/20 text-white/50'}`}>
+               <div className={`w-12 h-12 rounded-full border flex items-center justify-center text-xl backdrop-blur-md transition-colors duration-500 ${activeStage === 4 ? 'bg-primary/20 border-primary text-white shadow-[0_0_20px_rgba(79,140,255,0.3)]' : 'bg-black border-white/20 text-white/50'}`}>
                   🚀
                 </div>
                 <span className={`text-[10px] uppercase tracking-widest font-semibold transition-colors duration-500 ${activeStage === 4 ? 'text-primary' : 'text-white/40'}`}>
@@ -151,7 +151,7 @@ export default function CareerJourney() {
                  <div 
                    key={i} 
                    className={`h-1.5 w-4 rounded-sm transition-all duration-500 ${
-                     i < (activeStage + 1) * 1.6 ? 'bg-primary shadow-[0_0_10px_rgba(var(--primary),0.5)]' : 'bg-white/10'
+                     i < (activeStage + 1) * 1.6 ? 'bg-primary shadow-[0_0_10px_rgba(79,140,255,0.5)]' : 'bg-white/10'
                    }`} 
                  />
                ))}

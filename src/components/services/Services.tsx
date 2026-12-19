@@ -63,7 +63,7 @@ export default function Services() {
             Next
           </div>
           <h2 className="text-2xl md:text-4xl font-light text-white tracking-widest mb-16">
-            Let's Connect
+            Let&apos;s Connect
           </h2>
           
           {/* Animated growing divider line pointing down */}

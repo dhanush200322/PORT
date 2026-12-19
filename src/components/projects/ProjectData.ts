@@ -31,6 +31,8 @@ export interface Project {
   githubUrl: string | null;
   liveUrl: string | null;
   imageFallback: string;
+  imageFit?: "cover" | "contain";
+  imagePosition?: string;
   videoPreview: string;
   colSpanClasses: string; // Tailwind class for bento grid sizing
   caseStudy: ProjectCaseStudy;
@@ -165,6 +167,7 @@ export const PROJECTS_DATA: Project[] = [
     githubUrl: null,
     liveUrl: "https://car-rental-management-system-alpha-rose.vercel.app/",
     imageFallback: "/projects/car-rental-management-system.webp",
+    imagePosition: "object-[center_82%]",
     videoPreview: "",
     colSpanClasses: "col-span-1 md:col-span-2 lg:col-span-6", // Hero Featured Card
     caseStudy: {
@@ -429,6 +432,8 @@ export const PROJECTS_DATA: Project[] = [
     githubUrl: null,
     liveUrl: "https://in-amigos-website-tan.vercel.app/",
     imageFallback: "/InAmigos.jpeg",
+    imageFit: "contain",
+    imagePosition: "object-[center_28%]",
     videoPreview: "",
     colSpanClasses: "col-span-1 md:col-span-2 lg:col-span-2",
     caseStudy: {

@@ -16,7 +16,7 @@ export default function ContactInfo() {
         className="p-8 rounded-3xl bg-white/[0.02] border border-white/5 flex flex-col"
       >
         <div className="flex items-center justify-between mb-6">
-          <h4 className="text-white font-bold text-lg">Available For</h4>
+          <h3 className="text-white font-bold text-lg">Available For</h3>
           <div className="flex items-center gap-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-full">
             <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-[10px] font-semibold text-emerald-400 uppercase tracking-widest">Available</span>

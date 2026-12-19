@@ -237,7 +237,7 @@ export default function AcademicStorybook() {
           className="absolute z-40 w-full flex flex-col items-center justify-center"
           style={{ opacity: gradOpacity, y: gradY }}
         >
-           <div className="w-24 h-24 mb-8 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center shadow-[0_0_50px_rgba(var(--primary),0.2)]">
+           <div className="w-24 h-24 mb-8 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center shadow-[0_0_50px_rgba(79,140,255,0.2)]">
              <GraduationCap className="w-12 h-12 text-primary" />
            </div>
            <span className="px-4 py-1.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-xs font-semibold uppercase tracking-widest mb-6">

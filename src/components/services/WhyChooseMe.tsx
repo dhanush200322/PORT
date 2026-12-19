@@ -2,7 +2,22 @@
 
 import { motion } from "framer-motion";
 import { TRUST_DATA } from "./ServicesData";
-import * as LucideIcons from "lucide-react";
+import {
+  CheckCircle,
+  Layers3,
+  ShieldCheck,
+  Target,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
+
+const TRUST_ICONS: Record<string, LucideIcon> = {
+  Layers3,
+  Target,
+  Zap,
+  ShieldCheck,
+  CheckCircle,
+};
 
 export default function WhyChooseMe() {
   return (
@@ -26,7 +41,7 @@ export default function WhyChooseMe() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {TRUST_DATA.map((item, idx) => {
-          const IconComponent = (LucideIcons as any)[item.icon] || LucideIcons.CheckCircle;
+          const IconComponent = TRUST_ICONS[item.icon] ?? CheckCircle;
           return (
             <motion.div
               key={item.id}

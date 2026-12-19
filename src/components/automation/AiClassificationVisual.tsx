@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Bot, CheckCircle2, ChevronRight, MessageSquare, RefreshCw, Send, Sparkles, UserCheck } from "lucide-react";
+import { motion } from "framer-motion";
+import { Bot, CheckCircle2, MessageSquare, RefreshCw, Sparkles } from "lucide-react";
 
 interface DecisionBranch {
   id: string;
@@ -100,7 +100,7 @@ export default function AiClassificationVisual() {
 
               {/* Message Box */}
               <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 text-white/90 text-xs leading-relaxed mb-6 font-mono">
-                "{selectedBranch.sampleMessage}"
+                &ldquo;{selectedBranch.sampleMessage}&rdquo;
               </div>
 
               {/* AI Processing Node */}
