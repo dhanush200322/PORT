@@ -41,20 +41,48 @@ export default function Navbar() {
       .filter((el): el is HTMLElement => el !== null);
     if (sections.length === 0 || typeof IntersectionObserver === "undefined") return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target?.id) {
-          setActiveSection(visible[0].target.id);
-        }
-      },
-      { rootMargin: "-25% 0px -55% 0px", threshold: [0, 0.25, 0.5] }
-    );
+    const intersectingRatios = new Map<string, number>();
+    let observer: IntersectionObserver | null = null;
 
-    sections.forEach((sec) => observer.observe(sec));
-    return () => observer.disconnect();
+    const createObserver = () => {
+      observer?.disconnect();
+      intersectingRatios.clear();
+      const vh = window.innerHeight;
+      const topMargin = -Math.round(vh * 0.25);
+      const bottomMargin = -Math.round(vh * 0.55);
+
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              intersectingRatios.set(entry.target.id, entry.intersectionRatio);
+            } else {
+              intersectingRatios.delete(entry.target.id);
+            }
+          }
+
+          let nextActive = "";
+          let maxRatio = -1;
+          for (const [id, ratio] of intersectingRatios.entries()) {
+            if (ratio > maxRatio) {
+              maxRatio = ratio;
+              nextActive = id;
+            }
+          }
+          setActiveSection(nextActive);
+        },
+        { rootMargin: `${topMargin}px 0px ${bottomMargin}px 0px`, threshold: [0, 0.25, 0.5] }
+      );
+
+      sections.forEach((sec) => observer?.observe(sec));
+    };
+
+    createObserver();
+    window.addEventListener("resize", createObserver, { passive: true });
+    return () => {
+      window.removeEventListener("resize", createObserver);
+      observer?.disconnect();
+    };
   }, []);
 
   const scrollToTop = (e: React.MouseEvent) => {
@@ -63,7 +91,10 @@ export default function Navbar() {
     if (lenis) {
       lenis.scrollTo(0);
     } else {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      const prefersReducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
     }
   };
 
