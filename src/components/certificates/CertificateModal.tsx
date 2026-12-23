@@ -164,6 +164,7 @@ function CertificateModalInner({
                     <button
                       onClick={handleZoomOut}
                       title="Zoom Out"
+                      aria-label="Zoom out"
                       className="p-1.5 text-white/60 hover:text-white hover:bg-white/10 rounded transition-colors"
                     >
                       <ZoomOut className="w-3.5 h-3.5" />
@@ -172,6 +173,7 @@ function CertificateModalInner({
                     <button
                       onClick={handleZoomIn}
                       title="Zoom In"
+                      aria-label="Zoom in"
                       className="p-1.5 text-white/60 hover:text-white hover:bg-white/10 rounded transition-colors"
                     >
                       <ZoomIn className="w-3.5 h-3.5" />
@@ -179,6 +181,7 @@ function CertificateModalInner({
                     <button
                       onClick={handleResetZoom}
                       title="Reset Zoom"
+                      aria-label="Reset zoom"
                       className="p-1.5 text-white/60 hover:text-white hover:bg-white/10 rounded transition-colors border-l border-white/10 ml-0.5"
                     >
                       <RotateCcw className="w-3 h-3" />
@@ -189,6 +192,7 @@ function CertificateModalInner({
                   <button
                     onClick={handleShare}
                     title="Share Certificate"
+                    aria-label={copiedShare ? "Certificate link copied" : "Share certificate"}
                     className="flex items-center gap-1 px-2.5 py-1.5 bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 hover:text-white text-xs rounded-lg transition-colors"
                   >
                     <Share2 className="w-3.5 h-3.5 text-primary" />
@@ -208,7 +212,7 @@ function CertificateModalInner({
                   </div>
                 )}
 
-                {/* Document Viewer: Using <object> for PDFs or <img> for images */}
+                {/* Document Viewer: Using <object> for PDFs or Next.js <Image> for images */}
                 <div 
                   className="w-full h-full flex items-center justify-center transition-transform duration-300 ease-out"
                   style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'center center' }}

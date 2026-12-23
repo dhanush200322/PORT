@@ -82,6 +82,7 @@ export default function CertificateGallery() {
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
           <input
             type="text"
+            aria-label="Search certificates, experience, or skills"
             suppressHydrationWarning
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -90,6 +91,8 @@ export default function CertificateGallery() {
           />
           {searchQuery && (
             <button 
+              type="button"
+              aria-label="Clear search"
               suppressHydrationWarning
               onClick={() => setSearchQuery("")}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white text-xs"

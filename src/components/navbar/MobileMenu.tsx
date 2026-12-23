@@ -13,30 +13,62 @@ interface MobileMenuProps {
 
 export default function MobileMenu({ isOpen, onClose, links }: MobileMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
 
-  // Prevent body scroll when menu is open
+  // Prevent body scroll when menu is open and restore focus on close
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    if (!isOpen) return;
+    lastFocusedRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const rafId = requestAnimationFrame(() => closeBtnRef.current?.focus());
     return () => {
-      document.body.style.overflow = "";
+      cancelAnimationFrame(rafId);
+      document.body.style.overflow = prevOverflow;
+      lastFocusedRef.current?.focus();
     };
   }, [isOpen]);
 
   // Trap focus and handle escape key
   useEffect(() => {
+    if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const menu = menuRef.current;
+      if (!menu) return;
+
+      const focusable = Array.from(
+        menu.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
+
+      if (focusable.length === 0) {
+        e.preventDefault();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+
+      if (e.shiftKey) {
+        if (!active || active === first || !menu.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!active || active === last || !menu.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
     };
 
-    if (isOpen) {
-      document.addEventListener("keydown", handleKeyDown);
-      // Optional: focus the first element inside menuRef here for stricter focus trapping
-    }
-
+    document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
     };
@@ -75,6 +107,8 @@ export default function MobileMenu({ isOpen, onClose, links }: MobileMenuProps) 
                 Menu<span className="text-primary">.</span>
               </span>
               <button
+                ref={closeBtnRef}
+                type="button"
                 onClick={onClose}
                 className="p-2 rounded-full hover:bg-white/10 text-white transition-colors"
                 aria-label="Close Menu"
@@ -111,8 +145,6 @@ export default function MobileMenu({ isOpen, onClose, links }: MobileMenuProps) 
                 <a
                   href="/resume.pdf"
                   download="Dhanush_AV_Resume.pdf"
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 w-full py-4 rounded-full bg-gradient-to-r from-[#4F8CFF] to-[#6A5CFF] text-white font-medium hover:scale-[1.02] transition-transform shadow-[0_0_20px_rgba(79,140,255,0.3)]"
                 >
                   Resume <Download className="w-5 h-5" />

@@ -67,17 +67,18 @@ export default function ContactSocialLinks() {
   return (
     <div className="flex flex-col gap-4 mt-12">
       
-      <h4 className="text-white font-bold text-lg mb-2">Professional Profiles</h4>
+      <h3 className="text-white font-bold text-lg mb-2">Professional Profiles</h3>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {SOCIAL_LINKS.map((link, idx) => {
+          const openInNewTab = link.id !== "resume" && link.id !== "email";
           return (
             <motion.a
               key={link.id}
               href={link.url}
               download={link.id === 'resume' ? true : undefined}
-              target={link.id === 'resume' ? undefined : "_blank"}
-              rel={link.id === 'resume' ? undefined : "noopener noreferrer"}
+              target={openInNewTab ? "_blank" : undefined}
+              rel={openInNewTab ? "noopener noreferrer" : undefined}
               aria-label={link.ariaLabel || (link.id === 'resume' ? "Download my resume" : link.id === 'email' ? "Send me an email" : `Visit my ${link.name} profile`)}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -93,7 +94,7 @@ export default function ContactSocialLinks() {
                 <ExternalLink className="w-4 h-4 text-white/20 group-hover:text-white/70 transition-colors duration-500" />
               </div>
               
-              <h5 className="text-white font-bold text-sm mb-1">{link.name}</h5>
+              <h4 className="text-white font-bold text-sm mb-1">{link.name}</h4>
               <p className="text-white/40 text-xs">{link.description}</p>
             </motion.a>
           );

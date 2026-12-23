@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import PhoneInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
 
-interface LazyPhoneFieldProps {
+export interface LazyPhoneFieldProps {
   id: string;
   value: string;
   onChange: (value: string) => void;

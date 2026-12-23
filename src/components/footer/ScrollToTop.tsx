@@ -2,7 +2,7 @@
 
 import { motion, useScroll, useSpring } from "framer-motion";
 import { ArrowUp } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface ScrollToTopProps {
   onExit: (exiting: boolean) => void;
@@ -11,6 +11,15 @@ interface ScrollToTopProps {
 export default function ScrollToTop({ onExit }: ScrollToTopProps) {
   const { scrollYProgress } = useScroll();
   const [isClicked, setIsClicked] = useState(false);
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    };
+  }, []);
   
   // Smooth the scroll progress for the SVG ring
   const pathLength = useSpring(scrollYProgress, {
@@ -27,11 +36,13 @@ export default function ScrollToTop({ onExit }: ScrollToTopProps) {
     onExit(true);
 
     // After a delay to allow the footer to collapse visually, scroll to top
-    setTimeout(() => {
+    if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
+    if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    scrollTimerRef.current = setTimeout(() => {
       window.scrollTo({ top: 0, behavior: "smooth" });
       
       // Reset state after scrolling finishes
-      setTimeout(() => {
+      resetTimerRef.current = setTimeout(() => {
         setIsClicked(false);
         onExit(false); // Reset footer visibility so it shows when scrolling down again
       }, 1000);

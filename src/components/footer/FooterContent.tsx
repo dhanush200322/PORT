@@ -43,7 +43,7 @@ export default function FooterContent() {
             scale: 1.05, 
             boxShadow: "0 0 40px rgba(255,255,255,0.2)"
           }}
-          className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center cursor-pointer transition-all duration-300 relative overflow-hidden group"
+          className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center cursor-default transition-all duration-300 relative overflow-hidden group"
         >
           {/* Shimmer effect */}
           <div className="absolute inset-0 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/10 to-transparent" />

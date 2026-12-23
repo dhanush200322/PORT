@@ -11,6 +11,8 @@ interface AcademicChapterProps {
 
 export default function AcademicChapter({ chapter }: AcademicChapterProps) {
   const [isHovered, setIsHovered] = useState(false);
+  const [isPinned, setIsPinned] = useState(false);
+  const isRevealed = isHovered || isPinned;
 
   const getCardSizeClasses = (size: string) => {
     switch (size) {
@@ -25,10 +27,16 @@ export default function AcademicChapter({ chapter }: AcademicChapterProps) {
     }
   };
 
+  const detailsId = `academic-details-${chapter.id}`;
+
   return (
     <motion.div
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") setIsHovered(true);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") setIsHovered(false);
+      }}
       className={`
         relative w-full ${getCardSizeClasses(chapter.cardSize)}
         bg-white/[0.03] backdrop-blur-2xl border border-white/10 
@@ -39,7 +47,7 @@ export default function AcademicChapter({ chapter }: AcademicChapterProps) {
     >
       {/* Background glow on hover */}
       <div 
-        className={`absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent opacity-0 transition-opacity duration-700 pointer-events-none ${isHovered ? 'opacity-100' : ''}`} 
+        className={`absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent opacity-0 transition-opacity duration-700 pointer-events-none ${isRevealed ? 'opacity-100' : ''}`} 
       />
 
       <div className="relative z-10">
@@ -47,9 +55,20 @@ export default function AcademicChapter({ chapter }: AcademicChapterProps) {
         {/* Header section */}
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 mb-8">
           <div>
-            <span className="inline-block px-3 py-1 mb-4 rounded-full border border-primary/30 bg-primary/10 text-primary text-xs font-semibold uppercase tracking-widest">
-              {chapter.qualification}
-            </span>
+            <div className="flex flex-wrap items-center gap-2 mb-4">
+              <span className="inline-block px-3 py-1 rounded-full border border-primary/30 bg-primary/10 text-primary text-xs font-semibold uppercase tracking-widest">
+                {chapter.qualification}
+              </span>
+              <button
+                type="button"
+                aria-expanded={isPinned}
+                aria-controls={detailsId}
+                onClick={() => setIsPinned((prev) => !prev)}
+                className="inline-flex items-center px-3 py-1 rounded-full border border-white/15 bg-white/5 text-white/75 text-xs font-medium hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-primary transition-colors cursor-pointer"
+              >
+                {isPinned ? "Unpin details" : "Pin details"}
+              </button>
+            </div>
             <h3 className="text-3xl md:text-4xl font-bold text-white tracking-tight mb-2">
               {chapter.title}
             </h3>
@@ -60,11 +79,12 @@ export default function AcademicChapter({ chapter }: AcademicChapterProps) {
           </div>
         </div>
 
-        {/* Content Crossfade (Default vs Hover) */}
-        <div className="relative min-h-[160px]">
+        {/* Content Crossfade (Default vs Hover/Pin) */}
+        <div className="grid min-h-[160px]">
           {/* Default State */}
           <div 
-            className={`absolute inset-0 transition-all duration-500 ${isHovered ? 'opacity-0 translate-y-4 pointer-events-none' : 'opacity-100 translate-y-0'}`}
+            aria-hidden={isRevealed}
+            className={`col-start-1 row-start-1 transition-all duration-500 ${isRevealed ? 'opacity-0 translate-y-4 pointer-events-none' : 'opacity-100 translate-y-0'}`}
           >
             <p className="text-white/80 font-light leading-relaxed text-lg mb-8">
               {chapter.description}
@@ -86,9 +106,11 @@ export default function AcademicChapter({ chapter }: AcademicChapterProps) {
             </div>
           </div>
 
-          {/* Hover State (Interactive Details) */}
+          {/* Hover / Pin State (Interactive Details) */}
           <div 
-            className={`absolute inset-0 transition-all duration-500 ${isHovered ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4 pointer-events-none'}`}
+            id={detailsId}
+            aria-hidden={!isRevealed}
+            className={`col-start-1 row-start-1 transition-all duration-500 ${isRevealed ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4 pointer-events-none'}`}
           >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 h-full">
               <div>

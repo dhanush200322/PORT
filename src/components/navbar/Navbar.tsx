@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { motion, useScroll, useMotionValueEvent } from "framer-motion";
+import { useLenis } from "lenis/react";
 import Link from "next/link";
 import clsx from "clsx";
 import { Download, Menu } from "lucide-react";
@@ -20,6 +21,7 @@ const NAV_LINKS = [
 ];
 
 export default function Navbar() {
+  const lenis = useLenis();
   const { scrollY } = useScroll();
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
@@ -29,11 +31,40 @@ export default function Navbar() {
 
   useMotionValueEvent(scrollY, "change", (latest) => {
     setIsScrolled(latest > 20);
+    if (latest < 200) setActiveSection("");
   });
+
+  useEffect(() => {
+    const ids = NAV_LINKS.map((l) => l.href.slice(1));
+    const sections = ids
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+    if (sections.length === 0 || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target?.id) {
+          setActiveSection(visible[0].target.id);
+        }
+      },
+      { rootMargin: "-25% 0px -55% 0px", threshold: [0, 0.25, 0.5] }
+    );
+
+    sections.forEach((sec) => observer.observe(sec));
+    return () => observer.disconnect();
+  }, []);
 
   const scrollToTop = (e: React.MouseEvent) => {
     e.preventDefault();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setActiveSection("");
+    if (lenis) {
+      lenis.scrollTo(0);
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   return (
@@ -111,8 +142,6 @@ export default function Navbar() {
           <a
             href="/resume.pdf"
             download="Dhanush_AV_Resume.pdf"
-            target="_blank"
-            rel="noopener noreferrer"
             className="hidden lg:flex shrink-0 items-center gap-2 px-6 py-2.5 rounded-full text-[15px] font-medium bg-gradient-to-r from-[#4F8CFF] to-[#6A5CFF] text-white hover:scale-[1.03] transition-all duration-250 shadow-[0_4px_14px_0_rgba(79,140,255,0.39)] hover:shadow-[0_6px_20px_rgba(79,140,255,0.23)]"
           >
             Resume <Download className="w-4 h-4" />
