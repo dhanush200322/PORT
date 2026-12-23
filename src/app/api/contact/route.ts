@@ -182,10 +182,7 @@ function isLikelyPlainText(buffer: Buffer): boolean {
         const decoder = new TextDecoder(isUtf16Le ? "utf-16le" : "utf-16be", {
           fatal: true,
         });
-        const isTruncatedSample = buffer.length > sample.length;
-        const decoded = decoder.decode(payload.subarray(0, usableLen), {
-          stream: isTruncatedSample,
-        });
+        const decoded = decoder.decode(payload.subarray(0, usableLen));
         for (let i = 0; i < decoded.length; i++) {
           const code = decoded.charCodeAt(i);
           if (code === 0 || (code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d)) {
@@ -412,13 +409,6 @@ function detectCanonicalMime(buffer: Buffer, filename: string, declaredMime = ""
   return null;
 }
 
-function normalizeMimeType(mime: string): string {
-  const normalized = mime.toLowerCase().trim();
-  return normalized === "application/x-zip-compressed"
-    ? "application/zip"
-    : normalized;
-}
-
 function getValidatedAttachments(
   rawAttachments: z.infer<typeof attachmentSchema>[]
 ):
@@ -428,7 +418,7 @@ function getValidatedAttachments(
   const parsed: { filename: string; content: Buffer; contentType: string }[] = [];
 
   for (const file of rawAttachments) {
-    const normalizedType = normalizeMimeType(file.type);
+    const normalizedType = file.type.toLowerCase().trim();
     const hasDeclaredType = normalizedType.length > 0;
 
     if (hasDeclaredType && !ALLOWED_MIME_TYPES.has(normalizedType)) {
@@ -448,7 +438,7 @@ function getValidatedAttachments(
       };
     }
 
-    const dataMime = normalizeMimeType(match[1]);
+    const dataMime = match[1].toLowerCase().trim();
     if (hasDeclaredType) {
       if (dataMime !== normalizedType) {
         return {
