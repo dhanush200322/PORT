@@ -184,7 +184,8 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
     }
 
     const unsupported = selectedFiles.find((f) => {
-      const mime = f.type.toLowerCase().trim();
+      const rawMime = f.type.toLowerCase().trim();
+      const mime = rawMime === "application/x-zip-compressed" ? "application/zip" : rawMime;
       if (mime) return !ALLOWED_MIME_TYPES.has(mime);
       return !hasAllowedExtension(f.name);
     });

@@ -61,7 +61,7 @@ export default function AcademicChapter({ chapter }: AcademicChapterProps) {
               </span>
               <button
                 type="button"
-                aria-expanded={isPinned}
+                aria-expanded={isRevealed}
                 aria-controls={detailsId}
                 onClick={() => setIsPinned((prev) => !prev)}
                 className="inline-flex items-center px-3 py-1 rounded-full border border-white/15 bg-white/5 text-white/75 text-xs font-medium hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-primary transition-colors cursor-pointer"
