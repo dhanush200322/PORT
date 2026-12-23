@@ -11,6 +11,8 @@ interface AcademicChapterProps {
 
 export default function AcademicChapter({ chapter }: AcademicChapterProps) {
   const [isHovered, setIsHovered] = useState(false);
+  const [isPinned, setIsPinned] = useState(false);
+  const isRevealed = isHovered || isPinned;
 
   const getCardSizeClasses = (size: string) => {
     switch (size) {
@@ -27,19 +29,36 @@ export default function AcademicChapter({ chapter }: AcademicChapterProps) {
 
   return (
     <motion.div
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      role="button"
+      tabIndex={0}
+      aria-expanded={isRevealed}
+      aria-label={`${chapter.title} — ${isRevealed ? "hide details" : "show skills and milestone"}`}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") setIsHovered(true);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") setIsHovered(false);
+      }}
+      onBlur={() => setIsPinned(false)}
+      onClick={() => setIsPinned((prev) => !prev)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          setIsPinned((prev) => !prev);
+        }
+      }}
       className={`
         relative w-full ${getCardSizeClasses(chapter.cardSize)}
         bg-white/[0.03] backdrop-blur-2xl border border-white/10 
         rounded-3xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] 
         transition-all duration-700 ease-out hover:border-white/20 hover:bg-white/[0.05]
+        focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer
         p-8 md:p-10 lg:p-12 overflow-hidden group
       `}
     >
       {/* Background glow on hover */}
       <div 
-        className={`absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent opacity-0 transition-opacity duration-700 pointer-events-none ${isHovered ? 'opacity-100' : ''}`} 
+        className={`absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent opacity-0 transition-opacity duration-700 pointer-events-none ${isRevealed ? 'opacity-100' : ''}`} 
       />
 
       <div className="relative z-10">
@@ -60,11 +79,12 @@ export default function AcademicChapter({ chapter }: AcademicChapterProps) {
           </div>
         </div>
 
-        {/* Content Crossfade (Default vs Hover) */}
-        <div className="relative min-h-[160px]">
+        {/* Content Crossfade (Default vs Hover/Tap/Focus) */}
+        <div className="grid min-h-[160px]">
           {/* Default State */}
           <div 
-            className={`absolute inset-0 transition-all duration-500 ${isHovered ? 'opacity-0 translate-y-4 pointer-events-none' : 'opacity-100 translate-y-0'}`}
+            aria-hidden={isRevealed}
+            className={`col-start-1 row-start-1 transition-all duration-500 ${isRevealed ? 'opacity-0 translate-y-4 pointer-events-none' : 'opacity-100 translate-y-0'}`}
           >
             <p className="text-white/80 font-light leading-relaxed text-lg mb-8">
               {chapter.description}
@@ -86,9 +106,10 @@ export default function AcademicChapter({ chapter }: AcademicChapterProps) {
             </div>
           </div>
 
-          {/* Hover State (Interactive Details) */}
+          {/* Hover / Tap / Focus State (Interactive Details) */}
           <div 
-            className={`absolute inset-0 transition-all duration-500 ${isHovered ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4 pointer-events-none'}`}
+            aria-hidden={!isRevealed}
+            className={`col-start-1 row-start-1 transition-all duration-500 ${isRevealed ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4 pointer-events-none'}`}
           >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 h-full">
               <div>

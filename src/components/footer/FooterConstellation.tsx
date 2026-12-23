@@ -74,15 +74,18 @@ export default function FooterConstellation() {
     const resizeObserver =
       typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateSize) : null;
     resizeObserver?.observe(node);
-    window.addEventListener("scroll", updateSize, { passive: true });
+    const handleScroll = () => {
+      if (isVisible) rectRef.current = node.getBoundingClientRect();
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("resize", updateSize, { passive: true });
 
     return () => {
       resizeObserver?.disconnect();
-      window.removeEventListener("scroll", updateSize);
+      window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", updateSize);
     };
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, isVisible]);
 
   // Initialize particles when count changes
   useEffect(() => {
@@ -151,7 +154,7 @@ export default function FooterConstellation() {
     return () => {
       if (requestRef.current) cancelAnimationFrame(requestRef.current);
     };
-  }, [isVisible, prefersReducedMotion]);
+  }, [isVisible, prefersReducedMotion, particleCount]);
 
   const handleMouseMove = (e: React.MouseEvent) => {
     const rect = rectRef.current ?? containerRef.current?.getBoundingClientRect();

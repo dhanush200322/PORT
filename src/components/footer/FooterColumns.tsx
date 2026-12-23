@@ -47,7 +47,7 @@ export default function FooterColumns() {
         { label: "Gumroad", href: "https://gumroad.com/products", external: true },
         { label: "Fiverr", href: "https://www.fiverr.com/dhanushav318?public_mode=true", external: true },
         { label: "LinkedIn", href: "https://www.linkedin.com/in/dhanush-av-618271378/", external: true },
-        { label: "Email", href: "mailto:ro224313@gmail.com", external: true }
+        { label: "Email", href: "mailto:ro224313@gmail.com" }
       ]
     }
   ];
@@ -73,7 +73,7 @@ export default function FooterColumns() {
             Local Time
           </span>
           <p suppressHydrationWarning className="text-white font-mono text-sm font-bold tracking-wider text-cyan-400 my-0.5">
-            {time || "04:07:06 PM IST"}
+            {time || "--:--:-- IST"}
           </p>
           <a
             href="https://maps.app.goo.gl/6mZ6vqCc8J56rRA1A"

@@ -111,8 +111,6 @@ export default function Navbar() {
           <a
             href="/resume.pdf"
             download="Dhanush_AV_Resume.pdf"
-            target="_blank"
-            rel="noopener noreferrer"
             className="hidden lg:flex shrink-0 items-center gap-2 px-6 py-2.5 rounded-full text-[15px] font-medium bg-gradient-to-r from-[#4F8CFF] to-[#6A5CFF] text-white hover:scale-[1.03] transition-all duration-250 shadow-[0_4px_14px_0_rgba(79,140,255,0.39)] hover:shadow-[0_6px_20px_rgba(79,140,255,0.23)]"
           >
             Resume <Download className="w-4 h-4" />

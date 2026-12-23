@@ -17,15 +17,15 @@ export default function Home() {
     <div className="flex min-h-screen flex-col bg-background">
       <Hero />
       <About />
-      <Expertise />
-      <Projects />
-      <AutomationSection />
+      <div className="cv-auto"><Expertise /></div>
+      <div className="cv-auto"><Projects /></div>
+      <div className="cv-auto"><AutomationSection /></div>
       <Experience />
       <Academic />
-      <Certificates />
-      <Services />
-      <Contact />
-      <Footer />
+      <div className="cv-auto"><Certificates /></div>
+      <div className="cv-auto"><Services /></div>
+      <div className="cv-auto"><Contact /></div>
+      <div className="cv-auto"><Footer /></div>
     </div>
   );
 }

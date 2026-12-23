@@ -464,6 +464,46 @@ function createTransporter(user: string, pass: string) {
   });
 }
 
+async function readJsonWithLimit(
+  req: NextRequest,
+  maxBytes: number
+): Promise<{ ok: true; data: unknown } | { ok: false; error: string; status: number }> {
+  if (!req.body) {
+    return { ok: false, error: "Invalid JSON request body.", status: 400 };
+  }
+
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        return {
+          ok: false,
+          error: "Request payload exceeds the 4.5MB limit.",
+          status: 413,
+        };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  try {
+    const text = Buffer.concat(chunks).toString("utf8");
+    return { ok: true, data: JSON.parse(text) as unknown };
+  } catch {
+    return { ok: false, error: "Invalid JSON request body.", status: 400 };
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const contentLengthHeader = req.headers.get("content-length");
@@ -493,15 +533,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let rawBody: unknown;
-    try {
-      rawBody = await req.json();
-    } catch {
+    const bodyResult = await readJsonWithLimit(req, MAX_REQUEST_BYTES);
+    if (!bodyResult.ok) {
       return NextResponse.json(
-        { error: "Invalid JSON request body." },
-        { status: 400 }
+        { error: bodyResult.error },
+        { status: bodyResult.status }
       );
     }
+    const rawBody = bodyResult.data;
 
     const validation = contactSchema.safeParse(rawBody);
     if (!validation.success) {
