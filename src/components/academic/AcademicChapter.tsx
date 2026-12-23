@@ -27,32 +27,21 @@ export default function AcademicChapter({ chapter }: AcademicChapterProps) {
     }
   };
 
+  const detailsId = `academic-details-${chapter.id}`;
+
   return (
     <motion.div
-      role="button"
-      tabIndex={0}
-      aria-expanded={isRevealed}
-      aria-label={`${chapter.title} — ${isRevealed ? "hide details" : "show skills and milestone"}`}
       onPointerEnter={(e) => {
         if (e.pointerType === "mouse") setIsHovered(true);
       }}
       onPointerLeave={(e) => {
         if (e.pointerType === "mouse") setIsHovered(false);
       }}
-      onBlur={() => setIsPinned(false)}
-      onClick={() => setIsPinned((prev) => !prev)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          setIsPinned((prev) => !prev);
-        }
-      }}
       className={`
         relative w-full ${getCardSizeClasses(chapter.cardSize)}
         bg-white/[0.03] backdrop-blur-2xl border border-white/10 
         rounded-3xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] 
         transition-all duration-700 ease-out hover:border-white/20 hover:bg-white/[0.05]
-        focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer
         p-8 md:p-10 lg:p-12 overflow-hidden group
       `}
     >
@@ -66,9 +55,20 @@ export default function AcademicChapter({ chapter }: AcademicChapterProps) {
         {/* Header section */}
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 mb-8">
           <div>
-            <span className="inline-block px-3 py-1 mb-4 rounded-full border border-primary/30 bg-primary/10 text-primary text-xs font-semibold uppercase tracking-widest">
-              {chapter.qualification}
-            </span>
+            <div className="flex flex-wrap items-center gap-2 mb-4">
+              <span className="inline-block px-3 py-1 rounded-full border border-primary/30 bg-primary/10 text-primary text-xs font-semibold uppercase tracking-widest">
+                {chapter.qualification}
+              </span>
+              <button
+                type="button"
+                aria-expanded={isPinned}
+                aria-controls={detailsId}
+                onClick={() => setIsPinned((prev) => !prev)}
+                className="inline-flex items-center px-3 py-1 rounded-full border border-white/15 bg-white/5 text-white/75 text-xs font-medium hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-primary transition-colors cursor-pointer"
+              >
+                {isPinned ? "Unpin details" : "Pin details"}
+              </button>
+            </div>
             <h3 className="text-3xl md:text-4xl font-bold text-white tracking-tight mb-2">
               {chapter.title}
             </h3>
@@ -79,7 +79,7 @@ export default function AcademicChapter({ chapter }: AcademicChapterProps) {
           </div>
         </div>
 
-        {/* Content Crossfade (Default vs Hover/Tap/Focus) */}
+        {/* Content Crossfade (Default vs Hover/Pin) */}
         <div className="grid min-h-[160px]">
           {/* Default State */}
           <div 
@@ -106,8 +106,9 @@ export default function AcademicChapter({ chapter }: AcademicChapterProps) {
             </div>
           </div>
 
-          {/* Hover / Tap / Focus State (Interactive Details) */}
+          {/* Hover / Pin State (Interactive Details) */}
           <div 
+            id={detailsId}
             aria-hidden={!isRevealed}
             className={`col-start-1 row-start-1 transition-all duration-500 ${isRevealed ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4 pointer-events-none'}`}
           >

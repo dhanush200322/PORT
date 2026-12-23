@@ -1,16 +1,9 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
-import dynamic from "next/dynamic";
+import { useState, useEffect, useRef, useCallback, type ComponentType } from "react";
 import { motion } from "framer-motion";
 import { Send, Upload, Loader2, Sparkles } from "lucide-react";
-
-const LazyPhoneField = dynamic(() => import("./LazyPhoneField"), {
-  ssr: false,
-  loading: () => (
-    <div className="w-full bg-white/5 border border-white/10 rounded-xl min-h-[48px]" />
-  ),
-});
+import type { LazyPhoneFieldProps } from "./LazyPhoneField";
 
 interface FormData {
   fullName: string;
@@ -95,16 +88,24 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
   const [error, setError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [shouldLoadPhoneInput, setShouldLoadPhoneInput] = useState(false);
+  const [PhoneFieldComponent, setPhoneFieldComponent] = useState<ComponentType<LazyPhoneFieldProps> | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const pendingFocusIdRef = useRef<"contact-phone" | "contact-whatsapp" | null>(null);
+  const wasFocusedBeforeSwapRef = useRef<"contact-phone" | "contact-whatsapp" | null>(null);
 
   const handlePhoneFieldReady = useCallback((id: "contact-phone" | "contact-whatsapp") => {
-    if (pendingFocusIdRef.current !== id) return;
-    pendingFocusIdRef.current = null;
+    const targetId = pendingFocusIdRef.current === id
+      ? id
+      : wasFocusedBeforeSwapRef.current === id
+      ? id
+      : null;
+    if (!targetId) return;
+    if (pendingFocusIdRef.current === id) pendingFocusIdRef.current = null;
+    if (wasFocusedBeforeSwapRef.current === id) wasFocusedBeforeSwapRef.current = null;
     requestAnimationFrame(() => {
       const active = document.activeElement;
-      if (active && active !== document.body && active.id !== id) return;
-      const target = document.getElementById(id);
+      if (active && active !== document.body && active.id !== targetId) return;
+      const target = document.getElementById(targetId);
       if (target instanceof HTMLElement) {
         target.focus();
       }
@@ -118,6 +119,26 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
     if (id) pendingFocusIdRef.current = id;
     setShouldLoadPhoneInput(true);
   };
+
+  useEffect(() => {
+    if (!shouldLoadPhoneInput || PhoneFieldComponent) return;
+    let cancelled = false;
+    import("./LazyPhoneField")
+      .then((mod) => {
+        if (cancelled) return;
+        const activeId = document.activeElement?.id;
+        if (activeId === "contact-phone" || activeId === "contact-whatsapp") {
+          wasFocusedBeforeSwapRef.current = activeId;
+        }
+        setPhoneFieldComponent(() => mod.default);
+      })
+      .catch(() => {
+        // Keep native telephone fallback inputs usable if the dynamic chunk fails to load
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldLoadPhoneInput, PhoneFieldComponent]);
 
   useEffect(() => {
     if (shouldLoadPhoneInput) return;
@@ -323,8 +344,8 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
           <div className="space-y-2">
             <label htmlFor="contact-phone" className="text-sm font-medium text-white/70 ml-1">Phone Number</label>
             <div suppressHydrationWarning>
-              {shouldLoadPhoneInput ? (
-                <LazyPhoneField
+              {PhoneFieldComponent ? (
+                <PhoneFieldComponent
                   id="contact-phone"
                   value={formData.phone}
                   onChange={(nextValue) => setFormData(prev => ({ ...prev, phone: nextValue }))}
@@ -362,9 +383,9 @@ export default function ProjectInquiryForm({ onSuccess }: { onSuccess?: () => vo
               </label>
             </div>
             <div suppressHydrationWarning>
-              {shouldLoadPhoneInput ? (
+              {PhoneFieldComponent ? (
                 <div className={whatsappSameAsPhone ? "opacity-50 pointer-events-none" : ""}>
-                  <LazyPhoneField
+                  <PhoneFieldComponent
                     id="contact-whatsapp"
                     value={whatsappSameAsPhone ? formData.phone : formData.whatsapp}
                     disabled={whatsappSameAsPhone}

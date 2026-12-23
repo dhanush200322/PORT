@@ -12,15 +12,15 @@ export default function ExperienceCard({ data }: ExperienceCardProps) {
   const getCardSizeClasses = (size: string) => {
     switch (size) {
       case "small":
-        return "w-[300px] md:w-[350px] min-h-[300px]";
+        return "w-full max-w-[300px] md:w-[350px] md:max-w-none min-h-[300px]";
       case "medium":
-        return "w-[350px] md:w-[450px] min-h-[350px]";
+        return "w-full max-w-[350px] md:w-[450px] md:max-w-none min-h-[350px]";
       case "large":
-        return "w-[400px] md:w-[550px] min-h-[400px]";
+        return "w-full max-w-[400px] md:w-[550px] md:max-w-none min-h-[400px]";
       case "hero":
-        return "w-[450px] md:w-[650px] min-h-[450px]";
+        return "w-full max-w-[450px] md:w-[650px] md:max-w-none min-h-[450px]";
       default:
-        return "w-[350px] md:w-[450px] min-h-[350px]";
+        return "w-full max-w-[350px] md:w-[450px] md:max-w-none min-h-[350px]";
     }
   };
 
@@ -41,7 +41,7 @@ export default function ExperienceCard({ data }: ExperienceCardProps) {
         bg-white/[0.02] backdrop-blur-xl border border-white/10 
         rounded-3xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] 
         transition-all duration-700 ease-out hover:border-white/20 hover:bg-white/[0.04]
-        shrink-0
+        md:shrink-0
         ${getCardSizeClasses(data.cardSize)}
         ${getCardPadding(data.cardSize)}
       `}

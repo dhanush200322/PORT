@@ -31,13 +31,10 @@ export default function SmoothScroll({ children }: SmoothScrollProps) {
 
   return (
     <MotionConfig reducedMotion="user">
-      {prefersReducedMotion ? (
-        children
-      ) : (
-        <ReactLenis root options={{ lerp: 0.05, duration: 1.5, smoothWheel: true }}>
-          {children}
-        </ReactLenis>
+      {prefersReducedMotion ? null : (
+        <ReactLenis root options={{ lerp: 0.05, duration: 1.5, smoothWheel: true }} />
       )}
+      {children}
     </MotionConfig>
   );
 }

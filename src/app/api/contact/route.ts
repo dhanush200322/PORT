@@ -144,7 +144,18 @@ function sanitizeHeader(value: string): string {
 function sanitizeFilename(name: string): string {
   const base = name.split(/[/\\]/).pop() ?? "attachment";
   const cleaned = base.replace(/[\r\n\0<>:"|?*]+/g, "_").trim();
-  return (cleaned || "attachment").slice(0, 120);
+  const safe = cleaned || "attachment";
+  const MAX_LEN = 120;
+  if (safe.length <= MAX_LEN) return safe;
+
+  const dot = safe.lastIndexOf(".");
+  if (dot > 0) {
+    const ext = safe.slice(dot);
+    if (ext.length < MAX_LEN) {
+      return `${safe.slice(0, MAX_LEN - ext.length)}${ext}`;
+    }
+  }
+  return safe.slice(0, MAX_LEN);
 }
 
 function getFileExtension(filename: string): string {
@@ -155,6 +166,36 @@ function getFileExtension(filename: string): string {
 
 function isLikelyPlainText(buffer: Buffer): boolean {
   const sample = buffer.subarray(0, Math.min(buffer.length, 4096));
+
+  if (sample.length >= 2) {
+    const isUtf16Le = sample[0] === 0xff && sample[1] === 0xfe;
+    const isUtf16Be = sample[0] === 0xfe && sample[1] === 0xff;
+    if (isUtf16Le || isUtf16Be) {
+      const payload = sample.subarray(2);
+      // Wait for complete UTF-16 code units if the sample cap split a pair
+      const usableLen =
+        payload.length % 2 === 1 && buffer.length > sample.length
+          ? payload.length - 1
+          : payload.length;
+      if (usableLen % 2 !== 0) return false;
+      try {
+        const decoder = new TextDecoder(isUtf16Le ? "utf-16le" : "utf-16be", {
+          fatal: true,
+        });
+        const decoded = decoder.decode(payload.subarray(0, usableLen));
+        for (let i = 0; i < decoded.length; i++) {
+          const code = decoded.charCodeAt(i);
+          if (code === 0 || (code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d)) {
+            return false;
+          }
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  }
+
   for (let i = 0; i < sample.length; i++) {
     const byte = sample[i];
     // Reject null bytes and non-whitespace ASCII control characters
@@ -206,23 +247,40 @@ function readAtomHeader(
   return { type, headerSize: 8, nextOffset: offset + size32 };
 }
 
+const QUICKTIME_PADDING_ATOMS = new Set(["wide", "free", "skip"]);
+
 function isValidQuickTimeWithoutFtyp(buffer: Buffer): boolean {
-  const first = readAtomHeader(buffer, 0);
+  const MAX_ATOMS_TO_INSPECT = 8;
+  let offset = 0;
+  let atomCount = 0;
+  let first: { type: string; headerSize: number; nextOffset: number } | null = null;
+
+  // Skip bounded leading padding atoms (wide, free, skip) before validating moov/mdat
+  while (offset < buffer.length && atomCount < MAX_ATOMS_TO_INSPECT) {
+    const atom = readAtomHeader(buffer, offset);
+    if (!atom) return false;
+    atomCount++;
+    if (QUICKTIME_PADDING_ATOMS.has(atom.type)) {
+      offset = atom.nextOffset;
+      continue;
+    }
+    first = atom;
+    break;
+  }
+
   if (!first || (first.type !== "moov" && first.type !== "mdat")) {
     return false;
   }
 
   if (first.type === "moov") {
-    const child = readAtomHeader(buffer, first.headerSize);
+    const child = readAtomHeader(buffer, offset + first.headerSize);
     if (!child || child.nextOffset > first.nextOffset || !QUICKTIME_CHILD_ATOMS.has(child.type)) {
       return false;
     }
   }
 
-  let offset = first.nextOffset;
-  let atomCount = 1;
   let sawMoov = first.type === "moov";
-  const MAX_ATOMS_TO_INSPECT = 8;
+  offset = first.nextOffset;
 
   while (offset < buffer.length && atomCount < MAX_ATOMS_TO_INSPECT) {
     const atom = readAtomHeader(buffer, offset);
@@ -240,7 +298,7 @@ function isValidQuickTimeWithoutFtyp(buffer: Buffer): boolean {
     atomCount++;
   }
 
-  // If the first atom was mdat and there are trailing bytes, require a valid moov atom within the bounded scan
+  // If the first non-padding atom was mdat and there are trailing bytes, require a valid moov atom within the bounded scan
   if (first.type === "mdat" && first.nextOffset < buffer.length && !sawMoov) {
     return false;
   }

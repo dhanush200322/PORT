@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { motion, useMotionValue, useSpring, useTransform, Variants } from "framer-motion";
 import { ExpertiseCategory } from "./ExpertiseData";
 import TechnologyChip from "./TechnologyChip";
@@ -20,6 +21,7 @@ const cardVariants: Variants = {
 };
 
 export default function ExpertiseCard({ category }: { category: ExpertiseCategory }) {
+  const [showAllTech, setShowAllTech] = useState(false);
   // 3D Mouse Tilt Effect
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -80,13 +82,18 @@ export default function ExpertiseCard({ category }: { category: ExpertiseCategor
 
         {/* Technologies Grid/Wrap */}
         <div className="flex flex-wrap gap-2 mt-auto">
-          {category.technologies.slice(0, 5).map((tech, idx) => (
+          {(showAllTech ? category.technologies : category.technologies.slice(0, 5)).map((tech, idx) => (
             <TechnologyChip key={idx} tech={tech} />
           ))}
           {category.technologies.length > 5 && (
-            <div className="flex items-center justify-center px-3 py-1.5 rounded-full text-xs font-medium bg-white/5 border border-white/10 text-white/50 cursor-default">
-              +{category.technologies.length - 5} More
-            </div>
+            <button
+              type="button"
+              aria-expanded={showAllTech}
+              onClick={() => setShowAllTech((prev) => !prev)}
+              className="flex items-center justify-center px-3 py-1.5 rounded-full text-xs font-medium bg-white/5 border border-white/10 text-white/60 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              {showAllTech ? "Show Less" : `+${category.technologies.length - 5} More`}
+            </button>
           )}
         </div>
 

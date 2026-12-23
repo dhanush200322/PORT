@@ -3,10 +3,10 @@
 import Link from "next/link";
 
 export default function ErrorPage({
-  unstable_retry,
+  retry,
 }: {
   error: Error & { digest?: string };
-  unstable_retry: () => void;
+  retry: () => void;
 }) {
   return (
     <section className="min-h-[calc(100vh-76px)] flex flex-col items-center justify-center px-6 py-24 text-center bg-background text-foreground">
@@ -22,7 +22,7 @@ export default function ErrorPage({
       <div className="flex flex-wrap items-center justify-center gap-4">
         <button
           type="button"
-          onClick={() => unstable_retry()}
+          onClick={() => retry()}
           className="inline-flex items-center justify-center px-7 py-3 rounded-full bg-gradient-to-r from-[#4F8CFF] to-[#6A5CFF] text-white text-sm font-medium hover:scale-[1.03] transition-transform cursor-pointer"
         >
           Try Again
